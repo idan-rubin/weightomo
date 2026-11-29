@@ -59,7 +59,7 @@ Watch readings come from Apple Health through [HealthSyncy](https://github.com/i
 
 > Lunch was a turkey sandwich and an apple.
 
-ChatGPT estimates the meal, saves it to today and tells you where the day stands. Open your journal with the same account to see it. After that, keep talking:
+ChatGPT estimates the meal, saves it to today and tells you where the day stands. To see it, choose **Open my journal** on the weightomo homepage and sign in with the same ChatGPT account. After that, keep talking:
 
 | Say                           | What happens                                                      |
 | ----------------------------- | ----------------------------------------------------------------- |
@@ -69,7 +69,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 | “Sync my watch.”              | Steps, exercise and energy burned come in through HealthSyncy.    |
 | “Show me last week.”          | ChatGPT reads the week and says how many days each number covers. |
 
-**From a conversation you already have.** In the journal menu, choose **Bring entries from chat** and copy the request. Paste it into your weight-tracking conversation. ChatGPT saves the meals, estimates and feedback from that conversation, and your watch readings for those dates if HealthSyncy is connected. Signing in alone does not import chat history or start a background sync.
+**From a conversation you already have.** In the journal menu, choose **Bring entries from chat** and copy the request. Paste it into your weight-tracking conversation. ChatGPT saves the meals, estimates and feedback from that conversation, and your watch readings for those dates if HealthSyncy is connected. Refresh the journal to see them. Signing in alone does not import chat history or start a background sync.
 
 **By hand.** In the journal menu, choose **Log a meal**, **Weigh in** or **Check in**.
 
@@ -100,8 +100,8 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 
 weightomo is a private journal first.
 
-- **Where it lives.** Your journal is stored with your account and opens after you sign in with ChatGPT. The public homepage shows none of it.
-- **What gets in.** Only what you log in the journal or ask ChatGPT to save. A sign-in does not import your chat history.
+- **Where it lives.** Your journal is stored with your account and opens on any of your devices after you sign in with ChatGPT. The public homepage shows none of it.
+- **What gets in.** A new account starts with an empty journal. It holds only what you log there or ask ChatGPT to save. A sign-in does not import your chat history.
 - **What stays out.** The rest of the conversation stays in ChatGPT. weightomo has no connection to your watch. ChatGPT brings in the readings you ask for.
 
 ## Learn more
