@@ -152,6 +152,13 @@ test("editing feedback changes only the selected text, including for notes saved
   assert.throws(() => updateFeedback(day, "Missing", 2), RangeError);
 });
 
+test("feedback edits preserve whitespace and newly added notes trim it", () => {
+  const text = "\n    Breakfast 8:00\n    Walk 9:00  \n";
+  const added = updateFeedback({}, text);
+  assert.equal(added.notes?.[0]?.text, text.trim());
+  assert.equal(updateFeedback(added, text, 0).notes?.[0]?.text, text);
+});
+
 test("the Friday card and its drilldown count normalized check-ins and exclude unknown ratings", () => {
   const days = {
     "2026-09-25": { control: 3, outing: true },

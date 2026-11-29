@@ -154,7 +154,7 @@ export function updateFeedback(day: Day, text: string, index?: number): Day {
     id: crypto.randomUUID(),
     theme: "ChatGPT feedback",
     time: "Saved from chat",
-    text,
+    text: text.trim(),
   };
   return { ...day, notes: [note, ...notes] };
 }
@@ -239,17 +239,18 @@ export function handleJournalAction(
       editForm(
         sheet,
         (note ? "Edit note · " : "Save a ChatGPT note · ") + dateLabel,
-        `<label>Feedback from your conversation<textarea name="feedback" rows="5" maxlength="${note ? 8000 : 2000}" required>${escapeText(note?.text)}</textarea></label>`,
+        `<label>Feedback from your conversation<textarea id="feedback" name="feedback" rows="5" maxlength="${note ? 8000 : 2000}" required></textarea></label>`,
         note ? "Save changes" : "Save note",
         (values) => {
-          const text = fieldValue(values, "feedback")?.trim();
-          if (!text) {
+          const text = fieldValue(values, "feedback");
+          if (!text?.trim()) {
             sheet.showError("Enter the feedback you want to save.");
             return;
           }
           save(updateFeedback(day, text, index));
         },
       );
+      if (note) requiredElement("feedback", HTMLTextAreaElement).value = note.text;
       return;
     }
   }
