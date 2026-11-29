@@ -70,10 +70,10 @@ export function hasDayRecords(day: Day | undefined): boolean {
     typeof day.outing === "boolean" ||
     Boolean(
       normalizeControl(day.control) ||
-        day.mood?.trim() ||
-        day.energy?.trim() ||
-        day.entries?.length ||
-        day.notes?.length,
+      day.mood?.trim() ||
+      day.energy?.trim() ||
+      day.entries?.length ||
+      day.notes?.length,
     )
   );
 }

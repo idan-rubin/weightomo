@@ -2,12 +2,10 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 // Freeze the visitor's local clock before loading the calendar.
 mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 15, 12) });
-const { localDateKey, START, TODAY, END, shiftDate, shiftMonth, weekRange } = await import(
-  "../src/domain/calendar.ts"
-);
-const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal } = await import(
-  "../src/web/journal-view.ts"
-);
+const { localDateKey, START, TODAY, END, shiftDate, shiftMonth, weekRange } =
+  await import("../src/domain/calendar.ts");
+const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal } =
+  await import("../src/web/journal-view.ts");
 
 test("period navigation respects calendar months and weeks across daylight saving", () => {
   assert.deepEqual(weekRange("2026-11-01"), ["2026-10-26", "2026-11-01"]);
