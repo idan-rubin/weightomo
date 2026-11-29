@@ -1,0 +1,235 @@
+import { calendarDate, formatDate, localDateKey, TODAY, weekRange } from "../domain/calendar.ts";
+import {
+  actionButton,
+  activityCaptureLabel,
+  entryList,
+  fridayEvidence,
+  notesJournal,
+} from "./journal-view.ts";
+import { openMealEditor } from "./meal-editor.ts";
+import { escapeText, normalizeControl, type Day, type Days } from "../domain/model.ts";
+import { requiredElement, type JournalSheet } from "./sheet.ts";
+
+function selectInput(name: string, label: string, options: readonly string[], value: unknown) {
+  const recorded =
+    typeof value === "string" && value && !options.includes(value) ? [value, ...options] : options;
+  const choices = recorded
+    .map((option) => `<option${option === value ? " selected" : ""}>${escapeText(option)}</option>`)
+    .join("");
+  return `<label>${label}<select name="${name}"><option value="">Skip</option>${choices}</select></label>`;
+}
+
+function editForm(
+  sheet: JournalSheet,
+  title: string,
+  fields: string,
+  submit: string,
+  save: (values: FormData) => void,
+) {
+  sheet.open(
+    title,
+    `<form id="journal-form" class="rows">${fields}
+    <button class="pill primary" type="submit">${submit}</button></form>`,
+  );
+  const form = requiredElement("journal-form", HTMLFormElement);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    save(new FormData(form));
+  });
+}
+
+function fieldValue(data: FormData, key: string): string | null {
+  const value = data.get(key);
+  return typeof value === "string" && value !== "" ? value : null;
+}
+
+function editCheckIn(day: Day, date: string, sheet: JournalSheet, save: (day: Day) => void) {
+  const outing =
+    day.outing === true ? "Solo outing" : day.outing === false ? "Evening at home" : "";
+  const controls = ["Low", "Mixed", "High"];
+  const control = normalizeControl(day.control) ?? day.control;
+  const fields = [
+    selectInput("control", "Sense of control over eating", controls, control),
+    selectInput("mood", "Mood", ["Low", "Okay", "Good"], day.mood),
+    selectInput("energy", "Energy", ["Low", "Steady", "High"], day.energy),
+    selectInput("outing", "Evening plan", ["Solo outing", "Evening at home"], outing),
+  ].join("");
+  editForm(sheet, "Check-in · " + date, fields, "Save", (values) => {
+    const evening = fieldValue(values, "outing");
+    save({
+      ...day,
+      control: fieldValue(values, "control"),
+      mood: fieldValue(values, "mood"),
+      energy: fieldValue(values, "energy"),
+      outing: evening === null ? null : evening === "Solo outing",
+    });
+  });
+}
+
+function editWeight(
+  sheet: JournalSheet,
+  title: string,
+  label: string,
+  value: number | null | undefined,
+  submit: string,
+  save: (weight: number) => void,
+) {
+  const field = `<label>${label}<input name="pounds" type="number" min="1" step=".1" required value="${escapeText(value)}"></label>`;
+  editForm(sheet, title, field, submit, (data) => {
+    const weight = Number(fieldValue(data, "pounds"));
+    if (Number.isFinite(weight) && weight >= 1) save(weight);
+  });
+}
+
+function watchReading(day: Day): string {
+  const parts = [
+    day.steps != null ? day.steps.toLocaleString("en-US") + " steps" : "Steps unavailable",
+  ];
+  if (day.minutes != null) parts.push(day.minutes + " exercise min");
+  const energy =
+    day.burn != null
+      ? `<div class="journalItem"><b>${day.burn.toLocaleString("en-US")} kcal</b>
+    <p>Recorded active and resting energy combined.</p></div>`
+      : '<p class="empty">No total burn reading for this date.</p>';
+  const capture = activityCaptureLabel(day);
+  return (
+    energy +
+    `<div class="journalItem">${parts.join(" · ")}</div>` +
+    (capture ? `<p class="quiet">${escapeText(capture)}</p>` : "")
+  );
+}
+
+export interface JournalContext {
+  days: Days;
+  goals: Record<string, number>;
+  sheet: JournalSheet;
+  date: string;
+  period: "day" | "week" | "month";
+  saveDay(date: string, day: Day): void;
+  saveGoal(month: string, pounds: number): void;
+}
+
+function openSync(sheet: JournalSheet, date: string, period: JournalContext["period"]) {
+  let first = date;
+  let last = date;
+  if (period === "week") [first, last] = weekRange(date);
+  if (period === "month") {
+    first = date.slice(0, 7) + "-01";
+    const end = calendarDate(first);
+    end.setMonth(end.getMonth() + 1, 0);
+    last = localDateKey(end);
+  }
+  if (last > TODAY) last = TODAY;
+  const dates = first === last ? first : first + " through " + last;
+  const prompt = `Sync my weightomo journal for ${dates}. Use get_journal to read the existing entries. Use HealthSyncy for activity when available. Use update_journal_day to add or correct only records from this conversation and those activity readings. Preserve unrelated entries. Save feedback you actually gave me. Leave missing values blank. Tell me which dates you updated.`;
+  sheet.open(
+    "Sync from ChatGPT",
+    `<p>Paste this request into your weight-tracking conversation with weightomo connected. After ChatGPT confirms the update, refresh your journal.</p>
+    <label class="rows">Request<textarea id="sync-request" rows="7" readonly>${escapeText(prompt)}</textarea></label>
+    <button class="pill" id="copy-request" type="button">Copy request</button>`,
+  );
+  const button = requiredElement("copy-request", HTMLButtonElement);
+  const field = requiredElement("sync-request", HTMLTextAreaElement);
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      button.textContent = "Copied";
+    } catch {
+      field.focus();
+      field.select();
+      sheet.showError("Select Copy to copy the highlighted request.");
+    }
+  });
+}
+
+export function handleJournalAction(action: string, context: JournalContext): void {
+  const { days, goals, sheet, date } = context;
+  const day = days[date] ?? {};
+  const month = date.slice(0, 7);
+  const dateLabel = formatDate(date, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  function save(updated: Day) {
+    context.saveDay(date, updated);
+  }
+  switch (action) {
+    case "sync":
+      openSync(sheet, date, context.period);
+      return;
+    case "foodEditor":
+      openMealEditor({ day, date, onSave: save, open: sheet.open });
+      return;
+    case "entries":
+      sheet.open("Day log", entryList(date, day));
+      return;
+    case "weight":
+      editWeight(sheet, "Weigh-in · " + dateLabel, "Weight (lb)", day.weight, "Save", (value) =>
+        save({ ...day, weight: value }),
+      );
+      return;
+    case "goal":
+      editWeight(
+        sheet,
+        "Weight goal · " + formatDate(date, { month: "long", year: "numeric" }),
+        "Target weight (lb)",
+        goals[month],
+        "Save goal",
+        (value) => context.saveGoal(month, value),
+      );
+      return;
+    case "checkin":
+      editCheckIn(day, dateLabel, sheet, save);
+      return;
+    case "burn":
+      sheet.open("Watch reading", watchReading(day));
+      return;
+    case "balance":
+      sheet.open(
+        "Calorie balance",
+        '<p class="sectionText">We subtract logged food and drink calories from the watch’s active and resting energy for this date. A positive result is an estimated deficit. In-progress days stay out of the weekly balance average.</p>',
+      );
+      return;
+    case "insights":
+      sheet.open("Friday evenings", fridayEvidence(days));
+      return;
+    case "closeLog":
+      if (day.intake != null) save({ ...day, closed: !day.closed });
+      return;
+    case "notes": {
+      const monthKeys = Object.keys(days).filter((key) => key.startsWith(month));
+      sheet.open(
+        "ChatGPT notes · " + formatDate(date, { month: "long", year: "numeric" }),
+        notesJournal(monthKeys, days) +
+          `<div class="modalButton">${actionButton("Save a ChatGPT note", "addNote")}</div>`,
+      );
+      return;
+    }
+    case "addNote": {
+      editForm(
+        sheet,
+        "Save a ChatGPT note · " + dateLabel,
+        '<label>Feedback from your conversation<textarea name="feedback" rows="5" maxlength="2000" required></textarea></label>',
+        "Save note",
+        (values) => {
+          const text = fieldValue(values, "feedback")?.trim();
+          if (!text) {
+            sheet.showError("Paste the feedback you want to save.");
+            return;
+          }
+          save({
+            ...day,
+            notes: [
+              { id: crypto.randomUUID(), theme: "ChatGPT feedback", time: "Saved from chat", text },
+              ...(day.notes ?? []),
+            ],
+          });
+        },
+      );
+      return;
+    }
+  }
+}

@@ -1,0 +1,9 @@
+.public-welcome h1 {
+  font-size: clamp(2.25rem, 5vw, 3.2rem);
+}
+.public-welcome small {
+  display: block;
+  margin-top: 1rem;
+  color: var(--dim);
+  font-size: 0.82rem;
+}

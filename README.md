@@ -1,12 +1,18 @@
 # ![weightomo](public/wordmark.svg)
 
-weightomo gives a single weight-tracking conversation in ChatGPT a visual journal. The ChatGPT app is still where you log a meal, correct an estimate, or ask how your week went. That conversation is the primary record of your entries and the feedback you receive.
+weightomo gives a weight-tracking conversation in ChatGPT a visual journal. Keep logging meals, correcting estimates, and asking questions in that conversation. Open your journal to revisit a day, compare a week or month, or reread the encouragement you saved.
 
-weightomo is designed to make that history easier to revisit. Pick a day to see your intake, calories burned, and the encouragement ChatGPT gave you that day. Switch to a week or a month to see how your weight and activity changed over time.
+## Open your journal
 
-The current preview shows these views with sample entries and feedback. ChatGPT sign-in identifies your account. Live connections to a ChatGPT conversation and HealthSyncy are planned.
+The homepage at `/` introduces the app. Choose **Open my journal** to visit `/journal` and sign in with ChatGPT. Each account starts with an empty journal. Entries and goals saved from the website or its connected ChatGPT app are available on your other devices after sign-in.
 
-## Run locally
+Under the journal menu, choose **Sync from ChatGPT** and take the request to your existing tracking conversation. With weightomo connected there, ChatGPT can save the meals, estimates, and feedback you ask it to carry over. If you have HealthSyncy connected, it can also save the available watch readings for those dates. Refresh the journal to see them. Signing in alone does not import chat history or start a background sync.
+
+## Reading the numbers
+
+Daily calorie balance is watch burn minus logged intake. A period average uses days with a finished food log and both calorie readings. Activity has its own coverage count. A recorded zero counts as a reading. A missing reading stays blank.
+
+## Build and test
 
 Use Node.js 24.12 or later.
 
@@ -16,20 +22,8 @@ npm run check
 npm start
 ```
 
-Open the local URL printed by the server. Edits to the sample journal last for the page session. The theme preference is stored in the browser.
+Open the address printed by the server to see the homepage. Local development runs without a ChatGPT identity. The tests exercise authenticated storage and conversations with two synthetic accounts against SQLite. The production build writes the Sites Worker to `dist/server/index.js`.
 
-## Account
+## Adapt this to another domain
 
-On a ChatGPT Site, **Account** shows the current visitor and a **Sign out** action. A visitor without a session can choose **Sign in with ChatGPT**. On an owner-private Site, the hosting platform can require sign-in before showing the journal. Local development runs the journal without a ChatGPT account.
-
-## Source and checks
-
-- `src/` contains the strict TypeScript browser application. Calendar navigation, journal changes, analytics and rendering are separate modules.
-- `public/` contains the HTML entry point and CSS. The browser uses JavaScript emitted by the compiler.
-- `server/` contains the hosted account and asset handler. Only run the identity endpoint behind a trusted ChatGPT Sites gateway.
-- `test/` contains regression tests. `npm run check` checks formatting, TypeScript, tests and the production build.
-- `dist/` is generated. The deployable Sites Worker entry is `dist/server/index.js`.
-
-## Reading the numbers
-
-A daily balance is watch burn minus logged intake. Period balance statistics include only days with a finished food log and both calorie readings. Activity summaries display their own coverage. Missing readings stay distinct from zero. Weight charts connect measured weigh-ins, and check-in comparisons use the dates with the necessary self-ratings.
+Start with the [journal contract](docs/journal-contract.md). It describes the public and private routes, the conversation-to-website round trip, and the checks a second domain can reuse. The [agent guide](docs/agents.md) maps those operations to weight tracking. Follow the [hosting guide](docs/hosting.md) to bind a new installation to its own identity and storage.

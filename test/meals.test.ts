@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { updateMeal } from "../src/meal-editor.ts";
-import type { Day, Entry } from "../src/model.ts";
+import { updateMeal } from "../src/web/meal-editor.ts";
+import type { Day, Entry } from "../src/domain/model.ts";
 
 const yogurt: Entry = {
-  id: "sample-yogurt",
+  id: "meal-id",
   label: "Yogurt",
   time: "3:05 PM",
   kcal: 100,
@@ -16,7 +16,9 @@ test("adding a meal preserves the unitemized part of the intake and unrelated he
   const result = updateMeal(day, { kind: "add", meal: { label: " Pear ", kcal: 90 } });
   assert.equal(result.intake, 890);
   assert.equal(result.burn, day.burn);
-  assert.deepEqual(result.entries?.[0], { label: "Pear", kcal: 90, time: "Manually logged" });
+  const added = result.entries?.[0];
+  assert.ok(added?.id);
+  assert.deepEqual(added, { id: added.id, label: "Pear", kcal: 90, time: "Manually logged" });
   assert.equal(result.entries?.[1]?.beforeCorrection, 200);
   assert.equal(day.entries?.length, 1);
   assert.equal(day.intake, 800);
@@ -24,13 +26,13 @@ test("adding a meal preserves the unitemized part of the intake and unrelated he
   assert.equal(result.intakeHigh, undefined);
 });
 
-test("manual portion edits invalidate a previous sample correction and preserve the entry time", () => {
+test("manual portion edits invalidate a previous correction and preserve the entry time", () => {
   const day: Day = { intake: 1700, entries: [yogurt], closed: true };
   const result = updateMeal(day, { kind: "edit", index: 0, meal: { label: "Yogurt", kcal: 150 } });
   assert.equal(result.intake, 1750);
   assert.equal(result.closed, true);
   assert.deepEqual(result.entries?.[0], {
-    id: "sample-yogurt",
+    id: "meal-id",
     label: "Yogurt",
     time: "3:05 PM",
     kcal: 150,
@@ -38,12 +40,12 @@ test("manual portion edits invalidate a previous sample correction and preserve 
   assert.equal(yogurt.beforeCorrection, 200);
 });
 
-test("renaming the sample food preserves calorie bounds but disconnects the scripted correction", () => {
+test("renaming a meal preserves its identifier and calorie bounds", () => {
   const day: Day = { intake: 100, intakeLow: 80, intakeHigh: 120, entries: [yogurt] };
   const result = updateMeal(day, { kind: "edit", index: 0, meal: { label: "Apple", kcal: 100 } });
   assert.equal(result.intakeLow, 80);
   assert.equal(result.intakeHigh, 120);
-  assert.equal(result.entries?.[0]?.id, undefined);
+  assert.equal(result.entries?.[0]?.id, "meal-id");
   assert.equal(result.entries?.[0]?.beforeCorrection, undefined);
 });
 

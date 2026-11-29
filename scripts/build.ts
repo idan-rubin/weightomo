@@ -21,7 +21,7 @@ try {
     [compiler, "-p", "tsconfig.worker.json", "--outDir", serverBuild],
     { cwd: project, stdio: "inherit" },
   );
-  await buildWorker(build, join(serverBuild, "server", "worker.js"));
+  await buildWorker(build, join(serverBuild, "src", "server", "worker.js"));
   await rm(serverBuild, { recursive: true, force: true });
   await rm(output, { recursive: true, force: true });
   await rename(build, output);

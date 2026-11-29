@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { shiftDate, shiftMonth, weekRange } from "../src/calendar.ts";
-import { applyPortionCorrection } from "../src/journal-edit.ts";
-import { dayView, monthlyHighlights, fridayEvidence, notesJournal } from "../src/journal-view.ts";
-import type { Day } from "../src/model.ts";
+import { mock, test } from "node:test";
+// Freeze the visitor's local clock before loading the calendar.
+mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 15, 12) });
+const { localDateKey, START, TODAY, END, shiftDate, shiftMonth, weekRange } = await import(
+  "../src/domain/calendar.ts"
+);
+const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal } = await import(
+  "../src/web/journal-view.ts"
+);
 
 test("period navigation respects calendar months and weeks across daylight saving", () => {
   assert.deepEqual(weekRange("2026-11-01"), ["2026-10-26", "2026-11-01"]);
@@ -12,25 +16,84 @@ test("period navigation respects calendar months and weeks across daylight savin
   assert.equal(shiftMonth("2026-11-15", -1), "2026-10-31");
 });
 
-test("correcting and undoing a portion preserve other meals and unitemized intake", () => {
-  const day: Day = {
-    intake: 1100,
-    intakeLow: 1030,
-    intakeHigh: 1200,
-    entries: [
-      { label: "Snack", time: "Afternoon", kcal: 90 },
-      { id: "sample-yogurt", label: "Yogurt", time: "3 PM", kcal: 121 },
-    ],
+test("the journal opens on the visitor's local day with access to historical dates", () => {
+  assert.equal(TODAY, localDateKey(new Date()));
+  assert.equal(END, TODAY);
+  assert.ok(START < shiftDate(TODAY, -365));
+});
+
+test("a fresh journal has two clear actions and no empty analytics", () => {
+  const empty = dayView(TODAY, {}, "balance", true);
+  assert.match(empty, /Start your journal/);
+  assert.match(empty, /class="pill primary" data-action="foodEditor">Log a meal/);
+  assert.match(empty, /data-action="sync">Bring entries from chat/);
+  assert.doesNotMatch(
+    empty,
+    /kcal|daily-metrics|wa-trend|Chart metric|Recent entries|Watch burn|From ChatGPT|sample|captured/i,
+  );
+  assert.doesNotMatch(entryList(TODAY, {}), /closeLog/);
+  assert.match(entryList(TODAY, { intake: 0 }), /Finish food log/);
+  assert.match(entryList(TODAY, { intake: 0, closed: true }), /Reopen food log/);
+});
+
+test("an empty date window in an established journal does not restart onboarding", () => {
+  const today = dayView(TODAY, {}, "balance", false);
+  assert.match(today, /No entries for this day/);
+  assert.doesNotMatch(today, /Start your journal/);
+  const historical = dayView("2026-11-01", {}, "balance", true);
+  assert.match(historical, /No entries for this day/);
+});
+
+test("empty dates preserve recorded history within the selected seven days", () => {
+  const days = { "2026-11-14": { steps: 0 }, "2026-11-08": { intake: 600 } };
+  const empty = dayView(TODAY, days, "balance");
+  assert.match(empty, /No entries for this day/);
+  assert.match(empty, /7-day steps/);
+  assert.match(empty, /Nov 14, 0 steps/);
+  assert.doesNotMatch(empty, /7-day intake|7-day balance|Scale 0–0|data-series/);
+  assert.doesNotMatch(dayView(TODAY, { "2026-11-08": { steps: 0 } }, "steps"), /wa-trend/);
+});
+
+test("partial days show the available measurements, including zero", () => {
+  const day = dayView(TODAY, { [TODAY]: { burn: 0, steps: 0 } }, "balance");
+  assert.match(day, /class="value mint">0</);
+  assert.match(day, /<b>0<\/b><small>Steps/);
+  assert.match(day, /data-series="burn" aria-pressed="true"/);
+  assert.match(day, /data-series="steps" aria-pressed="false"/);
+  assert.doesNotMatch(
+    day,
+    /Logged intake|Calorie balance|Recent entries|No entries|data-series="balance"/,
+  );
+  const meal = dayView(TODAY, { [TODAY]: { intake: 0 } }, "steps");
+  assert.match(meal, /Logged intake/);
+  assert.match(meal, /7-day intake/);
+  assert.doesNotMatch(meal, /Watch burn|Calorie balance/);
+});
+
+test("a weigh-in or check-in is visible without empty energy sections", () => {
+  const day = dayView(
+    TODAY,
+    { [TODAY]: { weight: 138.4, outing: false, workout: "Yoga" } },
+    "balance",
+  );
+  assert.match(day, /Weigh-in/);
+  assert.match(day, /138.4 lb/);
+  assert.match(day, /Stayed in/);
+  assert.match(day, /Yoga/);
+  assert.doesNotMatch(day, /journal-empty|daily-metrics|wa-trend|Recent entries/);
+  const empty = dayView(TODAY, { [TODAY]: { closed: false, activityTimeZone: "UTC" } }, "balance");
+  assert.match(empty, /No entries for this day/);
+});
+
+test("capture labels use the watch reporting time zone and appear only with metadata", () => {
+  const day = {
+    burn: 0,
+    activityCapturedAt: "2026-11-15T02:55:00Z",
+    activityTimeZone: "America/New_York",
   };
-  const corrected = applyPortionCorrection(day);
-  assert.equal(corrected.intake, 1040);
-  assert.equal(corrected.entries?.[0]?.kcal, 90);
-  assert.equal(corrected.entries?.[1]?.kcal, 61);
-  assert.equal(corrected.intakeHigh, undefined);
-  assert.equal(day.intake, 1100);
-  assert.equal(applyPortionCorrection(corrected).intake, day.intake);
-  const deleted = { ...day, entries: [] };
-  assert.equal(applyPortionCorrection(deleted), deleted);
+  const face = dayView(TODAY, { [TODAY]: day }, "burn");
+  assert.match(face, /HealthSyncy · captured Nov 14, 2026, 9:55 PM EST/);
+  assert.doesNotMatch(dayView(TODAY, { [TODAY]: { burn: 0 } }, "burn"), /captured|HealthSyncy/);
 });
 
 test("rendered journal data is escaped on both the daily face and saved notes", () => {
@@ -72,4 +135,13 @@ test("the Friday card and its drilldown count normalized check-ins and exclude u
   assert.match(evidence, /2 of 3 Fridays rated high/);
   assert.match(evidence, /1 of 3 Fridays rated high/);
   assert.doesNotMatch(evidence, /data-date="2026-10-16"/);
+});
+
+test("a date jump renders a bounded reel around the requested date including either endpoint", async () => {
+  const { reelWindow } = await import("../src/web/date-reel.ts");
+  const history = "1998-12-01";
+  assert.deepEqual(reelWindow(history), [shiftDate(history, -42), shiftDate(history, 42)]);
+  assert.deepEqual(reelWindow(START), [START, shiftDate(START, 42)]);
+  assert.deepEqual(reelWindow(END), [shiftDate(END, -42), END]);
+  assert.deepEqual(reelWindow(shiftDate(END, 1)), reelWindow(END));
 });

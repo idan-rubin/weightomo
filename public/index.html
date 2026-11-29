@@ -4,23 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14171b" />
-    <title>weightomo · Design preview</title>
-    <link rel="stylesheet" href="./main.css" />
-    <link rel="stylesheet" href="./stats.css" />
-    <link rel="stylesheet" href="./analytics.css" />
-    <script type="module" src="./menu.js"></script>
-    <script type="module" src="./main.js"></script>
+    <title>Journal · weightomo</title>
+    <link rel="stylesheet" href="/main.css" />
+    <link rel="stylesheet" href="/stats.css" />
+    <link rel="stylesheet" href="/analytics.css" />
+    <script type="module" src="/web/menu.js"></script>
+    <script type="module" src="/web/main.js"></script>
   </head>
   <body>
     <main class="shell">
-      <div class="caption">Design preview · Sample data</div>
       <article class="face">
         <header>
           <h1>
-            <img class="wordmark" src="./wordmark.svg" width="240" height="54" alt="weightomo" />
+            <img class="wordmark" src="/wordmark.svg" width="240" height="54" alt="weightomo" />
           </h1>
           <div class="headerTools">
-            <span id="currentView">Day</span>
             <div class="menuWrap">
               <button
                 type="button"
@@ -30,6 +28,7 @@
                 aria-expanded="false"
                 aria-controls="settingsMenu"
               >
+                <span id="currentView" hidden>Day</span>
                 <svg
                   viewBox="0 0 24 24"
                   width="22"
@@ -40,7 +39,7 @@
                   stroke-linecap="round"
                   aria-hidden="true"
                 >
-                  <path d="M3 6h18M3 12h18M3 18h18" />
+                  <path d="M4 6.5h16M4 12h16M4 17.5h16" />
                 </svg>
               </button>
               <div
@@ -55,24 +54,42 @@
                   <span id="accountStatus" role="status">Checking account…</span>
                   <a id="accountAction" target="_top" hidden></a>
                 </section>
-                <section class="menuGroup" aria-labelledby="viewsHeading">
+                <section
+                  class="menuGroup"
+                  aria-labelledby="viewsHeading"
+                  data-requires-journal
+                  hidden
+                >
                   <h2 id="viewsHeading">Views</h2>
                   <button type="button" data-tab="day">Day</button>
                   <button type="button" data-tab="week">Week</button>
                   <button type="button" data-tab="month">Month</button>
+                  <button type="button" data-action="goToDate">Go to date</button>
                 </section>
-                <section class="menuGroup" aria-labelledby="statsHeading">
+                <section
+                  class="menuGroup"
+                  aria-labelledby="statsHeading"
+                  data-requires-journal
+                  hidden
+                >
                   <h2 id="statsHeading">Statistics</h2>
                   <button type="button" id="statsTab" data-period="week">Weekly statistics</button>
                   <button type="button" data-period="month">Monthly statistics</button>
                 </section>
-                <section class="menuGroup" aria-labelledby="journalHeading">
+                <section
+                  class="menuGroup"
+                  aria-labelledby="journalHeading"
+                  data-requires-journal
+                  hidden
+                >
                   <h2 id="journalHeading">Journal</h2>
-                  <button type="button" data-action="foodEditor">Log food</button>
+                  <button type="button" data-action="foodEditor">Log a meal</button>
                   <button type="button" data-action="weight">Weigh in</button>
                   <button type="button" data-action="checkin">Check in</button>
                   <button type="button" data-action="notes">Saved ChatGPT notes</button>
                   <button type="button" data-action="goal">Monthly weight goal</button>
+                  <button type="button" data-action="sync">Bring entries from chat</button>
+                  <button type="button" data-action="refresh">Refresh journal</button>
                 </section>
                 <section class="menuGroup settingsAppearance" aria-labelledby="appearanceHeading">
                   <h2 id="appearanceHeading">Appearance</h2>
@@ -86,10 +103,10 @@
             </div>
           </div>
         </header>
-        <div id="picker">
+        <div id="picker" hidden>
           <div id="reel" role="group" aria-label="Scroll to choose a date" tabindex="0"></div>
         </div>
-        <div id="content"></div>
+        <div id="content"><p role="status" class="empty">Loading your journal…</p></div>
       </article>
     </main>
     <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -98,6 +115,7 @@
         <button id="close" type="button" aria-label="Close dialog">×</button>
       </div>
       <div id="sheetContent"></div>
+      <p id="saveStatus" role="status" class="quiet" hidden></p>
     </dialog>
   </body>
 </html>
