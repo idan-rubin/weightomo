@@ -7,7 +7,13 @@ import {
   notesJournal,
 } from "./journal-view.ts";
 import { openMealEditor } from "./meal-editor.ts";
-import { escapeText, normalizeControl, type Day, type Days } from "../domain/model.ts";
+import {
+  escapeText,
+  maxNoteLength,
+  normalizeControl,
+  type Day,
+  type Days,
+} from "../domain/model.ts";
 import { requiredElement, type JournalSheet } from "./sheet.ts";
 
 function selectInput(name: string, label: string, options: readonly string[], value: unknown) {
@@ -143,6 +149,55 @@ function openSync(sheet: JournalSheet, date: string, period: JournalContext["per
   });
 }
 
+// A textarea exposes every line ending as LF. Track each edit so inserting a line
+// in a mixed-ending note keeps the endings on the surrounding lines.
+export function editNoteText(original: string) {
+  const lineBreak = /\r\n|\r|\n/g;
+  const originalEndings = original.match(lineBreak) ?? [];
+  const defaultEnding = originalEndings[0] ?? "\n";
+  if (originalEndings.every((ending) => ending === defaultEnding)) {
+    return (value: string) => value.replaceAll("\n", defaultEnding);
+  }
+  const initialValue = original.replace(lineBreak, "\n");
+  let stored = original;
+  return (value: string, editStart = value.length) => {
+    if (value === initialValue) {
+      stored = original;
+      return stored;
+    }
+    const previous = stored.replace(lineBreak, "\n");
+    if (value === previous) return stored;
+    // A CRLF pair occupies one UTF-16 position in the textarea.
+    const units = stored.match(/\r\n|[\s\S]/g) ?? [];
+    let start = 0;
+    let oldEnd = previous.length;
+    let newEnd = value.length;
+    while (start < oldEnd && start < editStart && previous[start] === value[start]) start++;
+    while (oldEnd > start && newEnd > start && previous[oldEnd - 1] === value[newEnd - 1]) {
+      oldEnd--;
+      newEnd--;
+    }
+    const isBreak = (unit: string) => unit === "\n" || unit.startsWith("\r");
+    const removed = units.slice(start, oldEnd).filter(isBreak);
+    const nearby =
+      removed.at(-1) ??
+      units.slice(0, start).findLast(isBreak) ??
+      units.slice(oldEnd).find(isBreak) ??
+      defaultEnding;
+    let nextEnding = 0;
+    const inserted = value
+      .slice(start, newEnd)
+      .split("")
+      .map((unit) => (unit === "\n" ? (removed[nextEnding++] ?? nearby) : unit));
+    units.splice(start, oldEnd - start, ...inserted);
+    // Adjacent CR and LF must still represent two breaks after a line is emptied.
+    stored = units
+      .map((unit, i) => (unit === "\r" && units[i + 1] === "\n" ? "\r\n" : unit))
+      .join("");
+    return stored;
+  };
+}
+
 export function updateFeedback(day: Day, text: string, index?: number): Day {
   const notes = day.notes ?? [];
   if (index !== undefined) {
@@ -236,10 +291,11 @@ export function handleJournalAction(
         sheet.showError("This note is no longer available. Reopen your saved notes.");
         return;
       }
+      const readText = editNoteText(note?.text ?? "");
       editForm(
         sheet,
         (note ? "Edit note · " : "Save a ChatGPT note · ") + dateLabel,
-        `<label>Feedback from your conversation<textarea id="feedback" name="feedback" rows="5" maxlength="${note ? 8000 : 2000}" required></textarea></label>`,
+        `<label>Feedback from your conversation<textarea id="feedback" name="feedback" rows="5" maxlength="${note ? maxNoteLength : 2000}" required></textarea></label>`,
         note ? "Save changes" : "Save note",
         (values) => {
           const text = fieldValue(values, "feedback");
@@ -247,10 +303,30 @@ export function handleJournalAction(
             sheet.showError("Enter the feedback you want to save.");
             return;
           }
-          save(updateFeedback(day, text, index));
+          const stored = readText(text);
+          if (stored.length > maxNoteLength) {
+            sheet.showError(
+              `Shorten the note to ${maxNoteLength} characters including line endings.`,
+            );
+            return;
+          }
+          save(updateFeedback(day, stored, index));
         },
       );
-      if (note) requiredElement("feedback", HTMLTextAreaElement).value = note.text;
+      if (note) {
+        const field = requiredElement("feedback", HTMLTextAreaElement);
+        field.value = note.text;
+        // Identical blank lines can have different stored endings. Use the user's
+        // selection to identify which one was inserted or removed.
+        let editStart: number | undefined;
+        field.addEventListener("beforeinput", () => {
+          editStart = field.selectionStart;
+        });
+        field.addEventListener("input", () => {
+          readText(field.value, Math.min(editStart ?? field.selectionStart, field.selectionStart));
+          editStart = undefined;
+        });
+      }
       return;
     }
   }

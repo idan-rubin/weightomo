@@ -19,6 +19,8 @@ export interface Note {
   text: string;
 }
 
+export const maxNoteLength = 8000;
+
 export interface Day {
   /** Capture instant and reporting zone for a HealthSyncy daily snapshot. */
   activityCapturedAt?: string;

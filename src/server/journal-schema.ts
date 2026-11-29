@@ -1,4 +1,4 @@
-import type { Day, Entry, Note } from "../domain/model.ts";
+import { maxNoteLength, type Day, type Entry, type Note } from "../domain/model.ts";
 
 export class JournalError extends Error {
   readonly status: number;
@@ -61,7 +61,7 @@ function validNote(value: unknown): value is Note {
     isRecord(value) &&
     Object.keys(value).every((k) => ["theme", "text", "time", "id"].includes(k)) &&
     text(value.theme, 240) &&
-    text(value.text, 8000) &&
+    text(value.text, maxNoteLength) &&
     typeof value.time === "string" &&
     value.time.length <= 100 &&
     (value.id === undefined || text(value.id, 160))
