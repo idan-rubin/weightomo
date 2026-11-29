@@ -18,7 +18,12 @@ function installDisclosure(button: HTMLButtonElement, region: HTMLElement): void
   function setOpen(open: boolean): void {
     region.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
-    if (open) region.querySelector<HTMLElement>("a[href]:not([hidden]), button")?.focus();
+    if (open) {
+      const firstControl = region.querySelector<HTMLElement>(
+        ".menuGroup:not([hidden]) :is(a[href]:not([hidden]), button, input)",
+      );
+      firstControl?.focus();
+    }
   }
   function contains(target: EventTarget | null): boolean {
     return target instanceof Node && (button.contains(target) || region.contains(target));

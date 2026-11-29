@@ -25,7 +25,7 @@
   --surface: #1c211f;
   --art-bg: #303d34;
   --art-grid: #667b5c;
-  --ink-soft: #758071;
+  --ink-soft: #828a7f;
   --date: calc(100% / 7);
   font-family:
     "Inter",
@@ -216,7 +216,7 @@ button.dateKey {
 .reelEdge {
   color: var(--ink-soft);
 }
-.dateKey:not([aria-pressed="true"]):is(:hover, :focus-visible) > span {
+button.dateKey:not([aria-pressed="true"]):is(:hover, :focus-visible) > span {
   background: var(--layer);
 }
 .dateKey[aria-pressed="true"] > span {
@@ -458,8 +458,8 @@ button.dateKey {
 .sheetHead button {
   font-size: 1.6rem;
   line-height: 1;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 2.75rem;
+  height: 2.75rem;
   background: var(--layer);
   border-radius: 50%;
 }
@@ -534,13 +534,6 @@ textarea {
 
 /* Settings menu */
 
-#currentView {
-  color: var(--dim);
-  font-size: 0.94rem;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
 .headerTools {
   display: flex;
   align-items: center;
@@ -591,7 +584,10 @@ textarea {
   inset-block-start: calc(100% + 0.4rem);
   inset-inline-end: 0;
   margin: 0;
-  width: min(17.5rem, calc(100vw - 2rem));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 0.55rem;
+  width: min(21.5rem, calc(100vw - 2rem));
   max-height: calc(100dvh - clamp(1rem, 5vh, 3.5rem) - 6rem);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -981,12 +977,6 @@ textarea {
   }
 }
 
-.settingsMenu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.55rem;
-  width: min(21.5rem, calc(100vw - 2rem));
-}
 .settingsMenu .menuGroup {
   min-width: 0;
 }
