@@ -2,7 +2,9 @@ import { calendarDate, formatDate, TODAY } from "../domain/calendar.ts";
 import { dayTrend } from "./insights.ts";
 import {
   escapeText,
+  hasDayRecords,
   normalizeControl,
+  workoutCount,
   type Day,
   type Days,
   type Entry,
@@ -35,43 +37,36 @@ function metricRow(
 function balanceRows(day: Day): string {
   const intake = finite(day.intake) ? day.intake : null;
   const burn = finite(day.burn) ? day.burn : null;
-  const gap = intake !== null && burn !== null ? burn - intake : null;
-  const balanceLabel =
-    gap === null || gap === 0
-      ? "Calorie balance"
-      : gap > 0
-        ? "Estimated deficit"
-        : "Estimated surplus";
-  const burnDetail = burn === null ? "No reading" : "Active + resting energy";
-  const gapDetail =
-    gap === null
-      ? "Waiting for intake and burn"
-      : day.closed
-        ? "Based on your closed log"
-        : "Based on your log so far";
-  return [
-    metricRow(
-      "entries",
-      intake === null ? "—" : "≈" + number.format(intake),
-      "Logged intake",
-      "Food &amp; drinks · estimated",
-      intake === null ? "dim" : "rose",
-    ),
-    metricRow(
-      "burn",
-      burn === null ? "—" : number.format(burn),
-      "Watch burn",
-      burnDetail,
-      burn === null ? "dim" : "mint",
-    ),
-    metricRow(
-      "balance",
-      gap === null ? "—" : "≈" + number.format(Math.abs(gap)),
-      balanceLabel,
-      gapDetail,
-      gap === null || gap === 0 ? "dim" : gap > 0 ? "mint" : "rose",
-    ),
-  ].join("");
+  const rows: string[] = [];
+  if (intake !== null)
+    rows.push(
+      metricRow(
+        "entries",
+        "≈" + number.format(intake),
+        "Logged intake",
+        "Food &amp; drinks · estimated",
+        "rose",
+      ),
+    );
+  if (burn !== null)
+    rows.push(
+      metricRow("burn", number.format(burn), "Watch burn", "Active + resting energy", "mint"),
+    );
+  if (intake !== null && burn !== null) {
+    const gap = burn - intake;
+    rows.push(
+      metricRow(
+        "balance",
+        "≈" + number.format(Math.abs(gap)),
+        gap === 0 ? "Calorie balance" : gap > 0 ? "Estimated deficit" : "Estimated surplus",
+        day.closed ? "Based on your closed log" : "Based on your log so far",
+        gap === 0 ? "dim" : gap > 0 ? "mint" : "rose",
+      ),
+    );
+  }
+  return rows.length
+    ? `<section class="daily-metrics" aria-label="Energy in kilocalories">${rows.join("")}</section>`
+    : "";
 }
 
 function foodEntry(entry: Entry, interactive: boolean): string {
@@ -109,6 +104,14 @@ function activity(day: Day): string {
       ? [`<div><b>${number.format(value)}${unit}</b><small>${label}</small></div>`]
       : [],
   );
+  const workout = day.workout;
+  const count = workoutCount(workout);
+  if (count !== null) {
+    const name = typeof workout === "string" ? escapeText(workout) : number.format(count);
+    rows.push(
+      `<div><b>${name}</b><small>${typeof workout === "string" ? "Workout" : "Workouts"}</small></div>`,
+    );
+  }
   return rows.length
     ? `<div class="subHeader"><h3>Activity</h3><button class="textbtn" data-action="burn">Watch reading</button></div><div class="activityStrip">${rows.join("")}</div>`
     : "";
@@ -128,7 +131,7 @@ export function activityCaptureLabel(day: Day): string {
   return "HealthSyncy · captured " + captured;
 }
 
-export function dayView(date: string, days: Days, series: Metric): string {
+export function dayView(date: string, days: Days, series: Metric, isNewJournal = false): string {
   const day = days[date] ?? {};
   const note = day.notes?.[0];
   const ratings = [
@@ -136,29 +139,38 @@ export function dayView(date: string, days: Days, series: Metric): string {
     ["Energy", day.energy],
     ["Eating control", normalizeControl(day.control)],
   ].flatMap(([name, value]) => (value ? [`${name} · ${escapeText(value)}`] : []));
-  const capture = activityCaptureLabel(day);
-  const emptyDay = !Object.values(day).some((value) =>
-    Array.isArray(value) ? value.length > 0 : value != null,
-  );
-  return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2><span>kcal</span></div>
+  if (typeof day.outing === "boolean") ratings.push(day.outing ? "Went out" : "Stayed in");
+  const metrics = balanceRows(day);
+  const activitySummary = activity(day);
+  const weighIn = finite(day.weight)
+    ? `<section class="daily-weight"><div class="subHeader"><h3>Weigh-in</h3><button class="textbtn" data-action="weight">Edit</button></div><p>${number.format(day.weight)} lb</p></section>`
+    : "";
+  const entries = day.entries ?? [];
+  const emptyDay = !hasDayRecords(day);
+  const firstDay = isNewJournal && date === TODAY;
+  const capture = finite(day.burn) || activitySummary ? activityCaptureLabel(day) : "";
+  const welcome = `<section class="journal-empty" aria-labelledby="day-empty-title">
+    <div class="journal-welcome-art" aria-hidden="true"></div>
+    <h3 id="day-empty-title">${firstDay ? "Start your journal" : "No entries for this day"}</h3>
+    <p>Log a meal here or bring over what you shared in your weight-tracking chat.</p>
+    <div class="entryActions">${actionButton("Log a meal", "foodEditor", true)}${actionButton("Bring entries from chat", "sync")}</div></section>`;
+  return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2>${metrics ? "<span>kcal</span>" : ""}</div>
+    ${emptyDay ? welcome : metrics}
+    ${note ? noteCard(note) : ""}
+    ${activitySummary}
+    ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}
+    ${weighIn}
+    ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
     ${
-      emptyDay
-        ? `<p class="sectionText">No records for this day. Sync entries from your weight-tracking chat or add a meal here.</p>
-    <div class="entryActions">${actionButton("Sync from ChatGPT", "sync", true)}${actionButton("Log food", "foodEditor")}</div>`
+      entries.length
+        ? `<section class="daily-entries"><div class="subHeader"><h3>Recent entries</h3><button data-action="entries" class="textbtn">View day log</button></div>
+    ${entries
+      .slice(0, 2)
+      .map((entry) => foodEntry(entry, true))
+      .join("")}</section>`
         : ""
     }
-    ${balanceRows(day)}
-    ${dayTrend(date, days, series)}
-    ${note ? noteCard(note) : ""}${activity(day)}
-    ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
-    <div class="subHeader"><h3>Recent entries</h3><button data-action="entries" class="textbtn">View day log</button></div>
-    ${
-      day.entries
-        ?.slice(0, 2)
-        .map((entry) => foodEntry(entry, true))
-        .join("") || emptyLog
-    }
-    ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}`;
+    ${dayTrend(date, days, series)}`;
 }
 
 export function notesJournal(keys: string[], days: Days): string {
@@ -232,7 +244,7 @@ function fridayRange(groups: [FridayGroup, FridayGroup]): string {
 
 export function monthlyHighlights(date: string, days: Days, target?: number): string {
   const month = date.slice(0, 7);
-  const goal = goalCard(month, days, target);
+  const goal = finite(target) ? goalCard(month, days, target) : "";
   if (month !== TODAY.slice(0, 7)) return goal;
   const [out, home] = fridayGroups(days);
   if (out.dates.length < 3 || home.dates.length < 3) return goal;

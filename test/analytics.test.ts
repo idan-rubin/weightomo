@@ -105,3 +105,56 @@ test("HealthSyncy-only days show watch burn even before any meals are logged", (
   assert.match(statistics, /1,450 kcal/);
   assert.doesNotMatch(statistics, /Cumulative deficit|Cumulative surplus/);
 });
+
+test("empty periods offer one import action and retain calendar navigation", () => {
+  const oldData = { "2026-10-02": { burn: 1850, intake: 1740, closed: true } };
+  const weekly = week("2026-11-15", oldData);
+  const monthly = month("2026-11-15", oldData, "<section>Target 170 lb</section>");
+  const statistics = stats("2026-11-15", oldData);
+  for (const view of [weekly, monthly, statistics]) {
+    assert.match(view, /No entries for this (week|month)/);
+    assert.equal(view.match(/data-action="sync">Bring entries from chat/g)?.length, 1);
+    assert.equal(view.match(/data-action="foodEditor">Log a meal/g)?.length, 1);
+    assert.doesNotMatch(
+      view,
+      /Daily averages|Measured weight|Activity|Energy balance|How the days felt|ws-dayrow|ws-legend/,
+    );
+  }
+  assert.match(monthly, /Target 170 lb/);
+  assert.match(monthly, /data-date="2026-11-03"/);
+});
+
+test("a solitary partial watch reading appears without fabricated balances or averages", () => {
+  const journal = { "2026-11-15": { burn: 0 } };
+  const weekly = week("2026-11-15", journal);
+  const statistics = stats("2026-11-15", journal, "week");
+  assert.match(weekly, /0 of 7 days with a complete balance/);
+  assert.doesNotMatch(weekly, /Daily averages|No entries for this week/);
+  assert.match(statistics, /Latest watch burn/);
+  assert.match(statistics, /0 kcal/);
+  assert.match(statistics, /Partial reading/);
+  assert.doesNotMatch(statistics, /Average watch burn|Cumulative|No weigh-ins|No ratings/);
+});
+
+test("notes-only periods link to their journal entry and wait for measurable statistics", () => {
+  const journal = {
+    "2026-11-14": { notes: [{ time: "16:30", theme: "Reflection", text: "Went for a walk." }] },
+  };
+  const statistics = stats("2026-11-15", journal, "week");
+  assert.match(statistics, /View entry for Nov 14/);
+  assert.doesNotMatch(statistics, /No entries for this|Energy balance|How the days felt|Patterns/);
+});
+
+test("empty document shells and activity timestamps are not observations", () => {
+  const journal = {
+    "2026-11-10": { entries: [], notes: [], closed: true, intake: null, weight: null },
+    "2026-11-11": { activityCapturedAt: "2026-11-11T12:00:00Z", activityTimeZone: "UTC" },
+  };
+  assert.match(week("2026-11-15", journal), /No entries for this week/);
+  assert.match(stats("2026-11-15", journal, "week"), /No entries for this week/);
+  assert.match(month("2026-11-15", journal), /Nov 11, No entry/);
+  assert.match(
+    stats("2026-11-15", { "2026-11-11": { workout: false } }, "week"),
+    /Workouts recorded/,
+  );
+});

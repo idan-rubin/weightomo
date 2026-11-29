@@ -1,55 +1,9 @@
-:root {
-  color-scheme: dark;
-  font-family: system-ui, sans-serif;
-  background: #14171b;
-  color: #f6f6f1;
+.public-welcome h1 {
+  font-size: clamp(2.25rem, 5vw, 3.2rem);
 }
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-}
-main {
-  width: min(100%, 60rem);
-  margin: auto;
-  padding: clamp(2rem, 9vw, 7rem) clamp(1.5rem, 8vw, 6rem);
-}
-.wordmark {
+.public-welcome small {
   display: block;
-  width: clamp(9rem, 24vw, 14rem);
-  height: auto;
-}
-h1 {
-  font-size: clamp(2.7rem, 7vw, 5.4rem);
-  line-height: 1.04;
-  letter-spacing: -0.05em;
-  margin: clamp(4rem, 16vh, 9rem) 0 1.25rem;
-}
-p {
-  max-width: 40rem;
-  font-size: clamp(1.1rem, 2vw, 1.35rem);
-  line-height: 1.55;
-  color: #b9c1bf;
-}
-.journal-link {
-  display: inline-block;
-  margin-top: 1.2rem;
-  padding: 0.85rem 1.45rem;
-  border-radius: 2rem;
-  background: #d8e7ac;
-  color: #151a17;
-  font-size: 1.05rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-.journal-link:hover {
-  background: #e7f2c8;
-}
-.journal-link:focus-visible {
-  outline: 3px solid #99c6ff;
-  outline-offset: 4px;
-}
-.privacy {
-  font-size: 0.94rem;
+  margin-top: 1rem;
+  color: var(--dim);
+  font-size: 0.82rem;
 }

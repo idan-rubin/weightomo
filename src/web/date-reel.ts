@@ -23,10 +23,37 @@ export function createDateReel(
   let first = "";
   let last = "";
 
+  function dayLabel(date: string): HTMLSpanElement {
+    const label = document.createElement("span");
+    const day = calendarDate(date);
+    const weekday = document.createElement("small");
+    weekday.textContent = shortWeekday.format(day);
+    const number = document.createElement("strong");
+    number.textContent = String(day.getDate());
+    label.append(weekday, number);
+    return label;
+  }
+
+  function edgeDay(date: string, distance: number): HTMLElement {
+    const cell = document.createElement("span");
+    cell.className = "dateKey reelEdge";
+    cell.dataset.distance = String(distance);
+    cell.setAttribute("aria-hidden", "true");
+    cell.append(dayLabel(date));
+    return cell;
+  }
+
   function mountDates(anchor: string): void {
     [first, last] = reelWindow(anchor);
     buttons.clear();
     const dates = document.createDocumentFragment();
+    // Real calendar labels fill the three context slots on either side of a boundary.
+    // Only dates inside the journal's range participate in selection and snapping.
+    root.toggleAttribute("data-at-start", first === START);
+    root.toggleAttribute("data-at-end", last === END);
+    if (first === START) {
+      for (let i = 3; i >= 1; i--) dates.append(edgeDay(shiftDate(first, -i), i));
+    }
     for (let date = first; date <= last; date = shiftDate(date, 1)) {
       const button = document.createElement("button");
       button.type = "button";
@@ -35,20 +62,15 @@ export function createDateReel(
       button.dataset.pick = date;
       button.tabIndex = -1;
       button.setAttribute("aria-pressed", "false");
-      const calendarDay = calendarDate(date);
-      button.setAttribute("aria-label", fullLabel.format(calendarDay));
-
-      const label = document.createElement("span");
-      const weekday = document.createElement("small");
-      weekday.textContent = shortWeekday.format(calendarDay).toUpperCase();
-      const day = document.createElement("strong");
-      day.textContent = String(calendarDay.getDate());
-      label.append(weekday, day);
-      button.append(label);
+      button.setAttribute("aria-label", fullLabel.format(calendarDate(date)));
+      if (date === END) button.setAttribute("aria-current", "date");
+      button.append(dayLabel(date));
       dates.append(button);
       buttons.set(date, button);
     }
-
+    if (last === END) {
+      for (let i = 1; i <= 3; i++) dates.append(edgeDay(shiftDate(last, i), i));
+    }
     root.replaceChildren(dates);
   }
 

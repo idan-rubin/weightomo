@@ -53,6 +53,31 @@ export function normalizeControl(value: Day["control"]): (typeof controlScale)[n
   );
 }
 
+export function workoutCount(value: Day["workout"]): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return Math.max(0, value);
+  if (Array.isArray(value)) return value.length;
+  if (typeof value === "boolean") return Number(value);
+  if (typeof value === "string" && value.trim()) return 1;
+  return null;
+}
+
+export function hasDayRecords(day: Day | undefined): boolean {
+  if (!day) return false;
+  const { intake, burn, steps, minutes, km, weight } = day;
+  return (
+    [intake, burn, steps, minutes, km, weight].some(Number.isFinite) ||
+    workoutCount(day.workout) !== null ||
+    typeof day.outing === "boolean" ||
+    Boolean(
+      normalizeControl(day.control) ||
+        day.mood?.trim() ||
+        day.energy?.trim() ||
+        day.entries?.length ||
+        day.notes?.length,
+    )
+  );
+}
+
 export type Days = Record<DateKey, Day>;
 
 const entities: Record<string, string> = {

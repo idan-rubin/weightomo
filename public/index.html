@@ -19,7 +19,6 @@
             <img class="wordmark" src="/wordmark.svg" width="240" height="54" alt="weightomo" />
           </h1>
           <div class="headerTools">
-            <span id="currentView" hidden>Day</span>
             <div class="menuWrap">
               <button
                 type="button"
@@ -29,6 +28,7 @@
                 aria-expanded="false"
                 aria-controls="settingsMenu"
               >
+                <span id="currentView" hidden>Day</span>
                 <svg
                   viewBox="0 0 24 24"
                   width="22"
@@ -39,7 +39,7 @@
                   stroke-linecap="round"
                   aria-hidden="true"
                 >
-                  <path d="M3 6h18M3 12h18M3 18h18" />
+                  <path d="M4 6.5h16M4 12h16M4 17.5h16" />
                 </svg>
               </button>
               <div
@@ -83,12 +83,12 @@
                   hidden
                 >
                   <h2 id="journalHeading">Journal</h2>
-                  <button type="button" data-action="foodEditor">Log food</button>
+                  <button type="button" data-action="foodEditor">Log a meal</button>
                   <button type="button" data-action="weight">Weigh in</button>
                   <button type="button" data-action="checkin">Check in</button>
                   <button type="button" data-action="notes">Saved ChatGPT notes</button>
                   <button type="button" data-action="goal">Monthly weight goal</button>
-                  <button type="button" data-action="sync">Sync from ChatGPT</button>
+                  <button type="button" data-action="sync">Bring entries from chat</button>
                   <button type="button" data-action="refresh">Refresh journal</button>
                 </section>
                 <section class="menuGroup settingsAppearance" aria-labelledby="appearanceHeading">

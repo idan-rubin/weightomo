@@ -22,14 +22,67 @@ test("the journal opens on the visitor's local day with access to historical dat
   assert.ok(START < shiftDate(TODAY, -365));
 });
 
-test("empty days have no invented values and offer to sync the journal", () => {
-  const empty = dayView(TODAY, {}, "balance");
-  assert.match(empty, /No records for this day/);
-  assert.match(empty, /data-action="sync"/);
-  assert.doesNotMatch(empty, /sample|3:40 PM|<h3>From ChatGPT|captured/i);
+test("a fresh journal has two clear actions and no empty analytics", () => {
+  const empty = dayView(TODAY, {}, "balance", true);
+  assert.match(empty, /Start your journal/);
+  assert.match(empty, /class="pill primary" data-action="foodEditor">Log a meal/);
+  assert.match(empty, /data-action="sync">Bring entries from chat/);
+  assert.doesNotMatch(
+    empty,
+    /kcal|daily-metrics|wa-trend|Chart metric|Recent entries|Watch burn|From ChatGPT|sample|captured/i,
+  );
   assert.doesNotMatch(entryList(TODAY, {}), /closeLog/);
   assert.match(entryList(TODAY, { intake: 0 }), /Finish food log/);
   assert.match(entryList(TODAY, { intake: 0, closed: true }), /Reopen food log/);
+});
+
+test("an empty date window in an established journal does not restart onboarding", () => {
+  const today = dayView(TODAY, {}, "balance", false);
+  assert.match(today, /No entries for this day/);
+  assert.doesNotMatch(today, /Start your journal/);
+  const historical = dayView("2026-11-01", {}, "balance", true);
+  assert.match(historical, /No entries for this day/);
+});
+
+test("empty dates preserve recorded history within the selected seven days", () => {
+  const days = { "2026-11-14": { steps: 0 }, "2026-11-08": { intake: 600 } };
+  const empty = dayView(TODAY, days, "balance");
+  assert.match(empty, /No entries for this day/);
+  assert.match(empty, /7-day steps/);
+  assert.match(empty, /Nov 14, 0 steps/);
+  assert.doesNotMatch(empty, /7-day intake|7-day balance|Scale 0–0|data-series/);
+  assert.doesNotMatch(dayView(TODAY, { "2026-11-08": { steps: 0 } }, "steps"), /wa-trend/);
+});
+
+test("partial days show the available measurements, including zero", () => {
+  const day = dayView(TODAY, { [TODAY]: { burn: 0, steps: 0 } }, "balance");
+  assert.match(day, /class="value mint">0</);
+  assert.match(day, /<b>0<\/b><small>Steps/);
+  assert.match(day, /data-series="burn" aria-pressed="true"/);
+  assert.match(day, /data-series="steps" aria-pressed="false"/);
+  assert.doesNotMatch(
+    day,
+    /Logged intake|Calorie balance|Recent entries|No entries|data-series="balance"/,
+  );
+  const meal = dayView(TODAY, { [TODAY]: { intake: 0 } }, "steps");
+  assert.match(meal, /Logged intake/);
+  assert.match(meal, /7-day intake/);
+  assert.doesNotMatch(meal, /Watch burn|Calorie balance/);
+});
+
+test("a weigh-in or check-in is visible without empty energy sections", () => {
+  const day = dayView(
+    TODAY,
+    { [TODAY]: { weight: 138.4, outing: false, workout: "Yoga" } },
+    "balance",
+  );
+  assert.match(day, /Weigh-in/);
+  assert.match(day, /138.4 lb/);
+  assert.match(day, /Stayed in/);
+  assert.match(day, /Yoga/);
+  assert.doesNotMatch(day, /journal-empty|daily-metrics|wa-trend|Recent entries/);
+  const empty = dayView(TODAY, { [TODAY]: { closed: false, activityTimeZone: "UTC" } }, "balance");
+  assert.match(empty, /No entries for this day/);
 });
 
 test("capture labels use the watch reporting time zone and appear only with metadata", () => {

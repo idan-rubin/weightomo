@@ -124,7 +124,12 @@ function initJournal(): void {
       if (!readError) {
         content.innerHTML = '<p class="empty" role="status">Loading your journal…</p>';
       } else if (readError instanceof JournalRequestError && readError.status === 401) {
-        content.innerHTML = `<p class="empty">Sign in to open your private journal.</p><a class="pill" target="_top" href="${accountActionPath(false, location.hash)}">Sign in with ChatGPT</a>`;
+        content.innerHTML = `<section class="journal-empty" aria-labelledby="sign-in-title">
+          <div class="journal-welcome-art" aria-hidden="true"></div>
+          <h2 id="sign-in-title">Your private journal</h2>
+          <p>Sign in to see your meals, activity and saved ChatGPT feedback.</p>
+          <div class="entryActions"><a class="pill primary" target="_top" href="${accountActionPath(false, location.hash)}">Sign in with ChatGPT</a></div>
+        </section>`;
       } else {
         content.innerHTML = `<p class="empty" role="alert">${escapeText(readError.message)}</p><button class="pill" data-action="refresh">Try again</button>`;
       }
@@ -132,7 +137,7 @@ function initJournal(): void {
     }
     const { days, goals } = journal;
     if (view === "day") {
-      content.innerHTML = dayView(date, days, series);
+      content.innerHTML = dayView(date, days, series, journal.revision === 0);
       return;
     }
 

@@ -1,4 +1,4 @@
-import type { Day, Days } from "./model.ts";
+import { hasDayRecords, type Day, type Days } from "./model.ts";
 
 import { TODAY } from "./calendar.ts";
 const DAY_MS = 86_400_000;
@@ -65,7 +65,7 @@ export function journalRows(first: Date, last: Date, days: Days): JournalRow[] {
   for (let date = first; date <= last; date = addDays(date, 1)) {
     const key = dateKey(date);
     const day = days[key];
-    result.push({ key, date, day: day ?? {}, recorded: day != null });
+    result.push({ key, date, day: day ?? {}, recorded: hasDayRecords(day) });
   }
   return result;
 }

@@ -15,6 +15,12 @@ A journal skin gives ChatGPT and a website two ways to work with the same person
 
 An account ID in an update acts as a consistency check. The storage owner always comes from verified request identity. The skill gives ChatGPT the operating instructions. The server enforces access and update rules on every call.
 
+## Review the first visit
+
+Open the public home on a phone, follow the sign-in action, and check the first screen of a fresh journal. The main action should be easy to find and tap. Give secondary actions less visual weight and line them up with the primary action. A date picker should keep the selected day visible at both ends of its range.
+
+Then add one real measurement in a test account. Show what was recorded, including zero. Show a chart once its time span contains a reading. Check a returning account with a blank day as well. For changes to these screens, attach before and after screenshots of the same state at the same viewport to the PR, using a synthetic account.
+
 ## Adapt it to another domain
 
 1. Pick one useful round trip. For a reading journal, the user might log a reading session in chat, correct the page count on the website, and ask ChatGPT for the updated total.

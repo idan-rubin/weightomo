@@ -1,5 +1,5 @@
 import { TODAY } from "../domain/calendar.ts";
-import { escapeText, normalizeControl, type Days } from "../domain/model.ts";
+import { escapeText, normalizeControl, workoutCount, type Days } from "../domain/model.ts";
 import {
   bounds,
   dateOf,
@@ -15,6 +15,13 @@ import {
   total,
 } from "../domain/analytics-data.ts";
 import type { EnergyReading, JournalRow, Period } from "../domain/analytics-data.ts";
+
+export function emptyPeriod(scope: Period): string {
+  return `<section class="journal-empty" aria-label="Empty ${scope}"><h3>No entries for this ${scope}</h3>
+    <p>Record a meal here or bring in entries from your weight-tracking conversation.</p>
+    <div class="entryActions"><button type="button" class="pill primary" data-action="foodEditor">Log a meal</button>
+    <button type="button" class="pill" data-action="sync">Bring entries from chat</button></div></section>`;
+}
 
 function line(label: string, value: string, note = ""): string {
   return `<div class="ws-statline"><div>${escapeText(label)}${note ? "<small>" + escapeText(note) + "</small>" : ""}</div><strong>${escapeText(value)}</strong></div>`;
@@ -54,12 +61,19 @@ function balanceInterval(balances: EnergyReading[]): string {
 function energySection(rows: JournalRow[]): string {
   const balances = energyReadings(rows);
   const count = balances.length;
-  if (!count)
+  if (!count) {
+    const intake = readings(rows, "intake").at(-1);
+    if (!intake) return "";
     return section(
-      "Energy balance",
-      "A finished food log and full-day burn are needed to calculate a daily gap.",
+      "Food log",
       "",
+      line(
+        "Latest logged intake",
+        `≈${formatNumber(intake.value)} kcal`,
+        `${shortDate.format(intake.row.date)} · ${intake.row.day.closed ? "Food log closed" : "Food log in progress"}`,
+      ),
     );
+  }
   const gap = total(balances, (b) => b.gap);
   const description = `${count} complete ${count === 1 ? "day" : "days"} of ${rows.length} elapsed. Food values are estimates.`;
   const items = [
@@ -98,14 +112,6 @@ function energySection(rows: JournalRow[]): string {
   return section("Energy balance", description, items.join(""));
 }
 
-function workoutCount(value: unknown): number | null {
-  if (isFiniteNumber(value)) return Math.max(0, value);
-  if (Array.isArray(value)) return value.length;
-  if (typeof value === "boolean") return Number(value);
-  if (typeof value === "string" && value.trim()) return 1;
-  return null;
-}
-
 function activitySection(rows: JournalRow[]): string {
   const steps = readings(rows, "steps");
   const finished = steps.filter((r) => isFinishedDay(r.row));
@@ -122,6 +128,17 @@ function activitySection(rows: JournalRow[]): string {
         dailyBurn.length + " completed days with burn recorded",
       ),
     );
+  else {
+    const latest = readings(rows, "burn").at(-1);
+    if (latest)
+      items.push(
+        line(
+          "Latest watch burn",
+          `${formatNumber(latest.value)} kcal`,
+          `${shortDate.format(latest.row.date)} · Partial reading`,
+        ),
+      );
+  }
   if (steps.length)
     items.push(
       line(
@@ -165,11 +182,7 @@ function activitySection(rows: JournalRow[]): string {
         distances.length + " days with distance recorded",
       ),
     );
-  return section(
-    "Activity",
-    "",
-    items.join("") || "<p>No activity totals recorded for this period.</p>",
-  );
+  return items.length ? section("Activity", "", items.join("")) : "";
 }
 
 function signedWeight(change: number): string {
@@ -181,11 +194,11 @@ function weightSection(rows: JournalRow[]): string {
   const weights = readings(rows, "weight");
   const first = weights.at(0);
   const last = weights.at(-1);
-  let detail = "<p>No weigh-ins recorded for this period.</p>";
+  let detail = "";
   if (first && last) {
     detail =
       first === last
-        ? "<p>One weigh-in recorded. A second dated measurement will show the change.</p>"
+        ? line("Measured weight", `${last.value.toFixed(1)} lb`, shortDate.format(last.row.date))
         : line(
             "Measured weight change",
             signedWeight(last.value - first.value),
@@ -202,11 +215,11 @@ function weightSection(rows: JournalRow[]): string {
         complete.length + " complete days only",
       ) +
       '<p class="ws-footnote">Logged balance converted at roughly 3,500 kcal per pound. Scale weight also fluctuates with hydration.</p>';
-  } else {
+  } else if (complete.length >= 7) {
     detail +=
       '<p class="ws-footnote">The rough energy equivalent needs at least seven days and complete coverage of every finished day in this period.</p>';
   }
-  return section("Weight", "", detail);
+  return detail ? section("Weight", "", detail) : "";
 }
 
 function checkinsSection(rows: JournalRow[]): string {
@@ -233,11 +246,7 @@ function checkinsSection(rows: JournalRow[]): string {
         ),
       );
   }
-  return section(
-    "How the days felt",
-    "",
-    items.join("") || "<p>No ratings recorded for these dates.</p>",
-  );
+  return items.length ? section("How the days felt", "", items.join("")) : "";
 }
 
 type ComparisonGroup = 0 | 1 | null;
@@ -296,9 +305,10 @@ function patternSection(rows: JournalRow[]): string {
           `${logs.filter(Boolean).length} / ${logs.length}`,
           "Completed food logs with entry timing",
         );
+  if (!groups && !late) return "";
   const caption = groups
     ? "Each comparison counts your own ratings and shows how many went into each group."
-    : "Friday, weekend and evening-out comparisons appear after three check-ins in each group. Only explicitly recorded outings and evenings in count.";
+    : "";
   return section("Patterns", caption, groups + late);
 }
 
@@ -307,8 +317,20 @@ export function stats(date: string, days: Days, scope: Period = "month"): string
   const end = new Date(Math.min(last.getTime(), dateOf(TODAY).getTime()));
   const rows = journalRows(start, end, days);
   const title = scope === "week" ? "Weekly statistics" : "Monthly statistics";
-  const content = rows.length
-    ? `<p class="ws-period">${rangeText(start, end)} · ${start.getUTCFullYear()}</p>${energySection(rows)}${activitySection(rows)}${weightSection(rows)}${checkinsSection(rows)}${patternSection(rows)}`
-    : "<p>There are no elapsed days in this period.</p>";
-  return `<div class="ws-view ws-statview"><h2>${title}</h2>${content}</div>`;
+  const heading = `<h2>${title}</h2>`;
+  if (!rows.length)
+    return `<div class="ws-view ws-statview">${heading}<p>There are no elapsed days in this period.</p></div>`;
+  const lastEntry = rows.findLast((row) => row.recorded);
+  if (!lastEntry) return `<div class="ws-view ws-statview">${heading}${emptyPeriod(scope)}</div>`;
+  const sections =
+    energySection(rows) +
+    activitySection(rows) +
+    weightSection(rows) +
+    checkinsSection(rows) +
+    patternSection(rows);
+  const content =
+    sections ||
+    `<p>Statistics appear once you record a measurement or a check-in.</p>
+    <button type="button" class="pill" data-date="${lastEntry.key}">View entry for ${shortDate.format(lastEntry.date)}</button>`;
+  return `<div class="ws-view ws-statview">${heading}<p class="ws-period">${rangeText(start, end)} · ${start.getUTCFullYear()}</p>${content}</div>`;
 }

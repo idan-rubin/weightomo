@@ -19,12 +19,16 @@
   --note: #202726;
   --note-line: #394642;
   --note-ink: #e4ecd4;
-  --canvas: #edece6;
+  --canvas: #0f1213;
   --axis: #788182;
   --chart-neutral: #c5d1ce;
-  --date: clamp(2.8rem, 11.75vw, 4.65rem);
+  --surface: #1c211f;
+  --art-bg: #303d34;
+  --art-grid: #667b5c;
+  --ink-soft: #758071;
+  --date: calc(100% / 7);
   font-family:
-    "Open Sans",
+    "Inter",
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
@@ -52,6 +56,10 @@
   --note-ink: #344f2f;
   --note-line: #c7d7bd;
   --canvas: #e9eee8;
+  --surface: #fafbf5;
+  --art-bg: #e1e7d7;
+  --art-grid: #a4b18f;
+  --ink-soft: #6d7668;
   --axis: #69796e;
   --chart-neutral: #65766c;
 }
@@ -110,24 +118,27 @@ p {
 /* Journal frame and navigation */
 
 .shell {
-  width: min(100%, 42rem);
-  margin: 1rem auto 3rem;
+  width: min(100%, 44rem);
+  margin: clamp(1rem, 5vh, 3.5rem) auto;
   padding: 0 1rem;
 }
 
 .face {
   background: var(--bg);
-  border-radius: 1.6rem;
-  padding: 1.25rem 1.5rem 1.6rem;
-  min-height: 36rem;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  padding: 1.4rem clamp(1.4rem, 4vw, 2.6rem) 2.4rem;
 }
 
 .face > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin: 0 0 1.2rem;
+  gap: 0.75rem;
+  margin-bottom: 1.2rem;
+  padding-bottom: 1.05rem;
+  border-bottom: 1px solid var(--line);
+  min-height: 3.7rem;
 }
 
 .face > header h1 {
@@ -136,80 +147,87 @@ p {
 
 .wordmark {
   display: block;
-  width: clamp(8.25rem, 32vw, 11.5rem);
+  width: clamp(8.3rem, 30vw, 10.8rem);
   max-width: 100%;
   height: auto;
 }
 
-/* Horizontal date reel */
+/* A seven-slot reel keeps the selected date on the same visual axis. */
 
 #reel {
   display: flex;
+  width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  width: 100%;
-  padding: 0.18rem 0;
-  touch-action: pan-x pan-y;
-  mask-image: linear-gradient(90deg, transparent 0, #000 3%, #000 97%, transparent);
-  -webkit-overflow-scrolling: touch;
+  padding-block: 0.22rem;
 }
 
 #reel::-webkit-scrollbar {
   display: none;
 }
 
-#reel::before,
-#reel::after {
+#reel:not([data-at-start])::before,
+#reel:not([data-at-end])::after {
   content: "";
   flex: 0 0 calc(50% - var(--date) / 2);
 }
 
 .dateKey {
-  flex: 0 0 var(--date);
-  scroll-snap-align: center;
-  padding: 0;
   display: grid;
-  justify-items: center;
+  place-items: center;
+  flex: 0 0 var(--date);
+  min-width: 0;
+  padding: 0;
+  color: var(--dim);
 }
 
-.dateKey span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  min-width: 2.7rem;
-  padding: 0.42rem 0.22rem;
-  color: var(--dim);
-  border-radius: 0.9rem;
+button.dateKey {
+  scroll-snap-align: center;
+  border-radius: 0.8rem;
+}
+
+.dateKey > span {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.27rem;
+  width: min(100%, 3.2rem);
+  min-height: 3.65rem;
+  border-radius: 0.8rem;
 }
 
 .dateKey small {
-  font-size: 0.68rem;
-  font-weight: 650;
-  letter-spacing: 0.03em;
+  font-size: 0.65rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .dateKey strong {
-  font-size: 1rem;
-  line-height: 1.25;
+  font-size: 1.14rem;
+  line-height: 1.15;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-.dateKey[aria-pressed="true"] span {
+.reelEdge {
+  color: var(--ink-soft);
+}
+.dateKey:not([aria-pressed="true"]):is(:hover, :focus-visible) > span {
+  background: var(--layer);
+}
+.dateKey[aria-pressed="true"] > span {
   background: var(--accent-fill);
   color: var(--accent-ink);
-}
-
-.dateKey[aria-pressed="true"] strong {
-  font-weight: 800;
 }
 
 /* Day view and entry list */
 
 #content {
-  margin-top: 1.32rem;
+  margin-top: 1.45rem;
 }
 
 .dateHeading,
@@ -225,12 +243,13 @@ p {
 }
 
 .dateHeading {
-  padding-bottom: 0.7rem;
+  padding-bottom: 0.85rem;
 }
 
 .dateHeading h2,
 .periodbar h2 {
-  font-size: clamp(1.2rem, 4vw, 1.62rem);
+  font-size: clamp(1.22rem, 4.3vw, 1.6rem);
+  line-height: 1.28;
   font-weight: 620;
   letter-spacing: -0.034em;
 }
@@ -303,13 +322,25 @@ p {
 }
 
 .pill {
-  background: var(--layer);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.85rem;
+  padding: 0.62rem 1.05rem;
   border: 1px solid var(--line);
-  border-radius: 1.4rem;
-  min-height: 2.55rem;
-  padding: 0.43rem 0.85rem;
-  font-size: 0.88rem;
-  font-weight: 560;
+  border-radius: 0.7rem;
+  background: var(--layer);
+  color: var(--fg);
+  font-size: 0.94rem;
+  line-height: 1.2;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.pill:hover {
+  filter: brightness(1.08);
 }
 
 .actions .pill {
@@ -523,26 +554,30 @@ textarea {
 }
 
 .menuButton {
-  display: grid;
-  place-content: center;
-  gap: 0.24rem;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.64rem;
+  min-width: 2.8rem;
+  min-height: 2.8rem;
+  padding: 0.5rem 0.62rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
   color: var(--fg);
 }
 
 .menuButton svg {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.18rem;
+  height: 1.18rem;
+  flex: none;
 }
 
-.menuButton > span:empty {
-  display: block;
-  width: 1.18rem;
-  height: 2px;
-  background: currentColor;
-  border-radius: 2px;
+.menuButton #currentView {
+  padding-inline: 0.15rem 0.63rem;
+  border-inline-end: 1px solid var(--line);
+  color: var(--fg);
+  font-size: 0.8rem;
+  font-weight: 550;
 }
 
 .menuButton:hover,
@@ -557,7 +592,7 @@ textarea {
   inset-inline-end: 0;
   margin: 0;
   width: min(17.5rem, calc(100vw - 2rem));
-  max-height: min(37rem, calc(100dvh - 7rem));
+  max-height: calc(100dvh - clamp(1rem, 5vh, 3.5rem) - 6rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.6rem;
@@ -791,25 +826,123 @@ textarea {
   margin-top: 0.6rem;
 }
 
+/* First entry, signed-out journal and public front door. */
+
+.journal-empty {
+  --inset: clamp(1.25rem, 5vw, 2rem);
+  padding: 0 var(--inset) var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.journal-empty > :first-child:not(.journal-welcome-art) {
+  margin-block-start: var(--inset);
+}
+
+.journal-empty :is(h1, h2, h3) {
+  color: var(--fg);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(1.85rem, 5.8vw, 2.45rem);
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.journal-empty p {
+  max-width: 41ch;
+  margin-top: 0.65rem;
+  color: var(--dim);
+  font-size: 0.96rem;
+  line-height: 1.52;
+}
+
+.journal-empty .entryActions {
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.4rem;
+}
+
+.journal-welcome-art {
+  position: relative;
+  isolation: isolate;
+  height: clamp(7.4rem, 26vw, 9.3rem);
+  margin: 0 calc(-1 * var(--inset)) 1.45rem;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--art-bg);
+  background-image: radial-gradient(circle, var(--art-grid) 0.8px, transparent 1px);
+  background-size: 12px 12px;
+  background-position: center;
+}
+
+/* Linen cover, ruled pages, binding and a ribbon cut from the same sheet. */
+.journal-welcome-art::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 6.7rem;
+  height: 4.45rem;
+  border: 3px solid #536449;
+  border-radius: 0.34rem 0.5rem 0.48rem 0.35rem;
+  background:
+    linear-gradient(#cf825b, #cf825b) 83% 0 / 0.47rem 51% no-repeat,
+    linear-gradient(90deg, transparent 47%, #bdbda4 49%, #868d73 50%, #d8dac4 51%, transparent 55%),
+    repeating-linear-gradient(transparent 0 0.39rem, #bec1aa 0.39rem 0.44rem) 14% 42% / 32% 58%
+      no-repeat,
+    repeating-linear-gradient(transparent 0 0.39rem, #bec1aa 0.39rem 0.44rem) 85% 42% / 32% 58%
+      no-repeat,
+    linear-gradient(90deg, #e8e8ce, #faf6dc 41%, #e6e7cd 59%, #f8f4dd);
+  box-shadow:
+    0 2px 0 #d4d3b2,
+    0 4px 0 #7f9271,
+    0 6px 0 #495b47,
+    0 10px 9px #17231942;
+  transform: translate(-57%, -54%) rotate(-12deg) skewX(-3deg);
+}
+
+.journal-welcome-art::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto calc(50% + 3.5rem);
+  width: 0.43rem;
+  height: 4.45rem;
+  background:
+    linear-gradient(to top, #334436 0 5%, #d4ae76 5% 14%, transparent 14%),
+    linear-gradient(90deg, #9a693d, #e4a96e 38%, #d69963 65%, #895f42);
+  border-radius: 0.1rem 0.1rem 0.2rem 0.2rem;
+  clip-path: polygon(0 0, 100% 0, 100% 87%, 50% 100%, 0 87%);
+  transform: translateY(-42%) rotate(20deg);
+}
+
 @media (max-width: 550px) {
+  .settingsMenu {
+    max-height: calc(
+      100dvh - max(1rem, env(safe-area-inset-top)) - 3.2rem -
+        max(0.75rem, env(safe-area-inset-bottom))
+    );
+  }
   body {
     background: var(--bg);
   }
-
   .shell {
     padding: 0;
     margin: 0 auto;
   }
-
   .face {
+    min-height: 100svh;
+    border: 0;
     border-radius: 0;
-    padding: 0.8rem 1.05rem 2rem;
+    padding: max(1rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right))
+      max(2rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left));
   }
-
-  .pill {
-    padding: 0.4rem 0.64rem;
+  .journal-empty .entryActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
   }
-
   .note {
     margin-top: 1rem;
   }
@@ -839,10 +972,12 @@ textarea {
   }
 }
 
-@media (max-width: 360px) {
-  .face {
-    padding-right: 0.85rem;
-    padding-left: 0.85rem;
+@media (max-width: 359px) {
+  :root {
+    --date: 20%;
+  }
+  .reelEdge[data-distance="3"] {
+    display: none;
   }
 }
 
@@ -860,22 +995,46 @@ textarea {
 .menuGroup:has(#journalHeading) {
   grid-column: 1 / -1;
 }
+.accountGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.7rem;
+  padding: 0.45rem 0.55rem 0.6rem;
+}
+
+.settingsMenu .accountGroup h2 {
+  grid-column: 1;
+  margin: 0 0 0.15rem;
+  font-size: 0.74rem;
+  font-weight: 550;
+}
+
 .accountGroup [role="status"] {
-  display: block;
-  padding: 0.35rem 0.55rem;
-  color: var(--dim);
-  font-size: 0.88rem;
+  grid-column: 1;
+  color: var(--fg);
+  font-size: 0.94rem;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
+
 .accountGroup a:not([hidden]) {
-  display: flex;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: inline-flex;
   align-items: center;
-  width: fit-content;
-  padding: 0.25rem 0.55rem;
+  justify-content: center;
   min-height: 2.75rem;
-  color: var(--lime);
-  font-size: 0.95rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--layer);
+  color: var(--fg);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
 }
+
 .menuGroup:has(#journalHeading) {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -6,12 +6,13 @@ export function storedTheme(value: string | null): Theme {
   return value === "light" ? "light" : "dark";
 }
 
-export function initializeTheme(toggle: HTMLInputElement): void {
+export function initializeTheme(toggle?: HTMLInputElement): void {
   const chrome = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   function apply(theme: Theme): void {
     document.documentElement.dataset.theme = theme;
-    toggle.checked = theme === "dark";
-    if (chrome) chrome.content = toggle.checked ? "#14171b" : "#fffefa";
+    if (toggle) toggle.checked = theme === "dark";
+    if (chrome)
+      chrome.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
   }
   function restore(): void {
     try {
@@ -21,7 +22,7 @@ export function initializeTheme(toggle: HTMLInputElement): void {
     }
   }
   restore();
-  toggle.addEventListener("change", () => {
+  toggle?.addEventListener("change", () => {
     const theme: Theme = toggle.checked ? "dark" : "light";
     apply(theme);
     try {
