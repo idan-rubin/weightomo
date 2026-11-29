@@ -1,0 +1,305 @@
+import { escapeText, normalizeControl, type Days } from "./model.ts";
+import {
+  bounds,
+  dateOf,
+  DEMO_TODAY,
+  direction,
+  energyReadings,
+  formatNumber,
+  isFiniteNumber,
+  isFinishedDay,
+  journalRows,
+  rangeText,
+  readings,
+  shortDate,
+  total,
+} from "./analytics-data.ts";
+import type { EnergyReading, JournalRow, Period } from "./analytics-data.ts";
+
+function line(label: string, value: string, note = ""): string {
+  return `<div class="ws-statline"><div>${escapeText(label)}${note ? "<small>" + escapeText(note) + "</small>" : ""}</div><strong>${escapeText(value)}</strong></div>`;
+}
+
+function section(title: string, description: string, content: string): string {
+  return `<section class="ws-section"><h3>${title}</h3>${description ? "<p>" + description + "</p>" : ""}${content}</section>`;
+}
+
+function balanceInterval(balances: EnergyReading[]): string {
+  const ranges: Array<{ low: number; high: number }> = [];
+  for (const { row, intake, burn } of balances) {
+    const { intakeLow, intakeHigh } = row.day;
+    if (
+      isFiniteNumber(intakeLow) &&
+      isFiniteNumber(intakeHigh) &&
+      intakeLow <= intake &&
+      intake <= intakeHigh
+    ) {
+      ranges.push({ low: burn - intakeHigh, high: burn - intakeLow });
+    }
+  }
+  if (ranges.length < 2) return "";
+  const low = total(ranges, (r) => r.low);
+  const high = total(ranges, (r) => r.high);
+  const label =
+    Math.sign(low) === Math.sign(high)
+      ? `${formatNumber(Math.min(Math.abs(low), Math.abs(high)))}–${formatNumber(Math.max(Math.abs(low), Math.abs(high)))} kcal ${direction(high)}`
+      : `${formatNumber(Math.abs(low))} kcal ${direction(low)} to ${formatNumber(Math.abs(high))} kcal ${direction(high)}`;
+  return line(
+    "Logged balance range",
+    label,
+    `${ranges.length} of ${balances.length} complete days have portion ranges`,
+  );
+}
+
+function energySection(rows: JournalRow[]): string {
+  const balances = energyReadings(rows);
+  const count = balances.length;
+  if (!count)
+    return section(
+      "Energy balance",
+      "A finished food log and full-day burn are needed to calculate a daily gap.",
+      "",
+    );
+  const gap = total(balances, (b) => b.gap);
+  const description = `${count} complete ${count === 1 ? "day" : "days"} of ${rows.length} elapsed. Food values are estimates.`;
+  const items = [
+    line("Average daily intake", `≈${formatNumber(total(balances, (r) => r.intake) / count)} kcal`),
+    line(
+      "Average total burn",
+      `${formatNumber(total(balances, (r) => r.burn) / count)} kcal`,
+      "Active + resting each day",
+    ),
+    line("Average daily " + direction(gap), `≈${formatNumber(Math.abs(gap / count))} kcal`),
+    line("Cumulative " + direction(gap), `≈${formatNumber(Math.abs(gap))} kcal`),
+    line("Days in deficit", balances.filter((r) => r.gap > 0).length + " / " + count),
+  ];
+  if (count >= 3) {
+    const sorted = [...balances].sort((a, b) => b.gap - a.gap);
+    const highest = sorted.at(0);
+    const lowest = sorted.at(-1);
+    if (highest && highest.gap > 0)
+      items.push(
+        line(
+          "Largest recorded deficit",
+          `≈${formatNumber(highest.gap)} kcal`,
+          shortDate.format(highest.row.date),
+        ),
+      );
+    if (lowest && lowest.gap < 0)
+      items.push(
+        line(
+          "Largest recorded surplus",
+          `≈${formatNumber(-lowest.gap)} kcal`,
+          shortDate.format(lowest.row.date),
+        ),
+      );
+  }
+  items.push(balanceInterval(balances));
+  return section("Energy balance", description, items.join(""));
+}
+
+function workoutCount(value: unknown): number | null {
+  if (isFiniteNumber(value)) return Math.max(0, value);
+  if (Array.isArray(value)) return value.length;
+  if (typeof value === "boolean") return Number(value);
+  if (typeof value === "string" && value.trim()) return 1;
+  return null;
+}
+
+function activitySection(rows: JournalRow[]): string {
+  const steps = readings(rows, "steps");
+  const finished = steps.filter((r) => isFinishedDay(r.row));
+  const workouts = rows.map((row) => workoutCount(row.day.workout)).filter((n) => n !== null);
+  const minutes = readings(rows, "minutes");
+  const distances = readings(rows, "km");
+  const items: string[] = [];
+  if (steps.length)
+    items.push(
+      line(
+        "Steps recorded",
+        formatNumber(total(steps, (r) => r.value)),
+        steps.length +
+          " days with steps" +
+          (steps.length > finished.length ? ", including today so far" : ""),
+      ),
+    );
+  if (finished.length)
+    items.push(
+      line(
+        "Average daily steps",
+        formatNumber(total(finished, (r) => r.value) / finished.length),
+        finished.length + " past or closed days with steps",
+      ),
+    );
+  if (workouts.length)
+    items.push(
+      line(
+        "Workouts recorded",
+        String(total(workouts, (count) => count)),
+        workouts.length + " days with workout data",
+      ),
+    );
+  if (minutes.length)
+    items.push(
+      line(
+        "Activity time recorded",
+        formatNumber(total(minutes, (r) => r.value)) + " min",
+        minutes.length + " days with time recorded",
+      ),
+    );
+  if (distances.length)
+    items.push(
+      line(
+        "Distance recorded",
+        total(distances, (r) => r.value).toLocaleString("en-US", { maximumFractionDigits: 1 }) +
+          " km",
+        distances.length + " days with distance recorded",
+      ),
+    );
+  return section(
+    "Activity",
+    "",
+    items.join("") || "<p>No activity totals recorded for this period.</p>",
+  );
+}
+
+function signedWeight(change: number): string {
+  const rounded = Number(change.toFixed(1));
+  return (rounded > 0 ? "+" : "") + rounded.toFixed(1) + " lb";
+}
+
+function weightSection(rows: JournalRow[]): string {
+  const weights = readings(rows, "weight");
+  const first = weights.at(0);
+  const last = weights.at(-1);
+  let detail = "<p>No weigh-ins recorded for this period.</p>";
+  if (first && last) {
+    detail =
+      first === last
+        ? "<p>One weigh-in recorded. A second dated measurement will show the change.</p>"
+        : line(
+            "Measured weight change",
+            signedWeight(last.value - first.value),
+            `${rangeText(first.row.date, last.row.date)} · ${weights.length} weigh-ins`,
+          );
+  }
+  const complete = energyReadings(rows);
+  if (complete.length >= 7 && complete.length === rows.filter(isFinishedDay).length) {
+    const estimate = -total(complete, (item) => item.gap) / 3500;
+    detail +=
+      line(
+        "Rough energy equivalent",
+        "≈" + signedWeight(estimate),
+        complete.length + " complete days only",
+      ) +
+      '<p class="ws-footnote">Logged balance converted at roughly 3,500 kcal per pound. Scale weight also fluctuates with hydration.</p>';
+  } else {
+    detail +=
+      '<p class="ws-footnote">The rough energy equivalent needs at least seven days and complete coverage of every finished day in this period.</p>';
+  }
+  return section("Weight", "", detail);
+}
+
+function checkinsSection(rows: JournalRow[]): string {
+  const fields = { control: "Eating control", mood: "Mood", energy: "Energy" } as const;
+  const items: string[] = [];
+  for (const field of ["control", "mood", "energy"] as const) {
+    const counts = new Map<string, number>();
+    let submitted = 0;
+    for (const row of rows) {
+      const value =
+        field === "control"
+          ? normalizeControl(row.day.control)
+          : String(row.day[field] ?? "").trim();
+      if (!value) continue;
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+      submitted++;
+    }
+    if (submitted)
+      items.push(
+        line(
+          fields[field],
+          Array.from(counts, ([name, n]) => name + " " + n).join(" · "),
+          submitted + " self-ratings",
+        ),
+      );
+  }
+  return section(
+    "How the days felt",
+    "",
+    items.join("") || "<p>No ratings recorded for these dates.</p>",
+  );
+}
+
+type ComparisonGroup = 0 | 1 | null;
+function compareRatings(
+  rows: JournalRow[],
+  groupNames: string,
+  groupFor: (row: JournalRow) => ComparisonGroup,
+): string {
+  type Counts = { count: number; high: number };
+  const groups: [Counts, Counts] = [
+    { count: 0, high: 0 },
+    { count: 0, high: 0 },
+  ];
+  for (const row of rows) {
+    const rating = normalizeControl(row.day.control);
+    if (!rating) continue;
+    const index = groupFor(row);
+    if (index === null) continue;
+    const group = groups[index];
+    group.count++;
+    if (rating === "High") group.high++;
+  }
+  if (groups.some((group) => group.count < 3)) return "";
+  return line(
+    "High control over eating",
+    groups.map((group) => group.high + "/" + group.count).join(" · "),
+    groupNames,
+  );
+}
+
+function patternSection(rows: JournalRow[]): string {
+  const friday = compareRatings(rows, "Friday · Mon–Thu", ({ date }) => {
+    const day = date.getUTCDay();
+    return day === 5 ? 0 : day >= 1 && day <= 4 ? 1 : null;
+  });
+  const weekend = compareRatings(rows, "Sat–Sun · Mon–Thu", ({ date }) => {
+    const day = date.getUTCDay();
+    return day === 0 || day === 6 ? 0 : day < 5 ? 1 : null;
+  });
+  const outings = compareRatings(rows, "Evenings out · Stayed in", (row) => {
+    const outing = row.day.outing;
+    return typeof outing === "boolean" ? (outing ? 0 : 1) : null;
+  });
+  const groups = friday + weekend + outings;
+  const logs = rows.flatMap(({ day }) => {
+    const entries = day.entries;
+    if (!day.closed || !entries?.length || !entries.every((e) => typeof e.late === "boolean"))
+      return [];
+    return [entries.some((e) => e.late)];
+  });
+  const late =
+    logs.length < 5
+      ? ""
+      : line(
+          "Days with a late entry",
+          `${logs.filter(Boolean).length} / ${logs.length}`,
+          "Completed food logs with entry timing",
+        );
+  const caption = groups
+    ? "Each comparison counts your own ratings and shows how many went into each group."
+    : "Friday, weekend and evening-out comparisons appear after three check-ins in each group. Only explicitly recorded outings and evenings in count.";
+  return section("Patterns", caption, groups + late);
+}
+
+export function stats(date: string, days: Days, scope: Period = "month"): string {
+  const [start, last] = bounds(dateOf(date), scope);
+  const end = new Date(Math.min(last.getTime(), dateOf(DEMO_TODAY).getTime()));
+  const rows = journalRows(start, end, days);
+  const title = scope === "week" ? "Weekly statistics" : "Monthly statistics";
+  const content = rows.length
+    ? `<p class="ws-period">${rangeText(start, end)} · ${start.getUTCFullYear()}</p>${energySection(rows)}${activitySection(rows)}${weightSection(rows)}${checkinsSection(rows)}${patternSection(rows)}`
+    : "<p>There are no elapsed days in this period.</p>";
+  return `<div class="ws-view ws-statview"><h2>${title}</h2>${content}</div>`;
+}

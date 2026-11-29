@@ -1,0 +1,25 @@
+{
+  "name": "weightomo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A weight journal design preview with interactive energy, activity, and weight trends.",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
+    "test": "node --test test/*.test.ts",
+    "build": "node scripts/build.ts",
+    "check": "npm run format:check && npm run typecheck && npm test && npm run build",
+    "start": "node scripts/serve.ts",
+    "dev": "node scripts/serve.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "prettier": "3.6.2",
+    "typescript": "7.0.2"
+  }
+}

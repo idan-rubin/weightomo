@@ -1,0 +1,342 @@
+/* Chart headings */
+
+.wa-title,
+.wa-weight-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.wa-title h3,
+.wa-overview h3,
+.wa-weight h3 {
+  font-size: 1.08rem;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.wa-trend,
+.wa-weight {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.wa-trend {
+  margin: 0.8rem 0 0.3rem;
+  border-top: 1px solid var(--line);
+}
+
+.wa-meta,
+.ws-view .wa-meta {
+  margin: 0.18rem 0 0.5rem;
+  color: var(--dim);
+  font-size: 0.84rem;
+}
+
+/* Seven-day chart */
+
+.wa-columns {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0.8rem -0.2rem 0.6rem;
+}
+
+.wa-column {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  padding: 0.2rem 0;
+  border-radius: 0.35rem;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-column:hover,
+.wa-reading:hover {
+  background: var(--layer);
+}
+
+.wa-column:focus-visible,
+.wa-reading:focus-visible,
+.wa-readings summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.wa-column-value,
+.wa-column-date {
+  font-size: 0.76rem;
+  font-weight: 560;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.wa-column-date,
+.wa-column.missing {
+  color: var(--dim);
+}
+
+.wa-column.deficit .wa-column-value,
+.wa-burn {
+  color: var(--mint);
+}
+
+.wa-column.surplus .wa-column-value,
+.wa-intake {
+  color: var(--rose);
+}
+
+.wa-column-track {
+  height: 3.95rem;
+  position: relative;
+  display: block;
+}
+
+.wa-column-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--line);
+}
+
+.wa-column-track i {
+  position: absolute;
+  left: 30%;
+  width: 40%;
+  height: var(--height);
+  border-radius: 3px;
+  z-index: 1;
+}
+
+.wa-column.deficit i {
+  bottom: 50%;
+  background: var(--mint);
+}
+
+.wa-column.surplus i {
+  top: 50%;
+  background: var(--rose);
+}
+
+.wa-column.even i,
+.wa-column.missing i {
+  width: 0.4rem;
+  height: 0.4rem;
+  left: calc(50% - 0.2rem);
+  top: calc(50% - 0.2rem);
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.wa-column.missing i {
+  background: var(--bg);
+  border: 1px solid var(--dim);
+}
+
+.wa-chart-legend {
+  display: flex;
+  gap: 0.8rem;
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+
+/* Summary tiles */
+
+.wa-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.45rem 0 1.2rem;
+}
+
+.wa-tile {
+  min-width: 0;
+  border-radius: 0.75rem;
+  background: var(--layer);
+  padding: 0.85rem 0.9rem;
+}
+
+.wa-tile dt,
+.wa-tile > span {
+  color: var(--dim);
+  font-size: 0.82rem;
+}
+
+.wa-tile dd {
+  margin: 0.3rem 0 0.16rem;
+  font-size: clamp(1.45rem, 5.8vw, 1.95rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-view .wa-tile dd small,
+.ws-view .wa-weight-head small {
+  display: inline;
+  font-size: 0.77rem;
+  color: inherit;
+  margin: 0 0 0 0.25rem;
+  letter-spacing: 0;
+}
+
+/* Weigh-ins */
+
+.wa-weight .ws-heading {
+  margin: 0 0 0.38rem;
+}
+
+.wa-weight-head strong {
+  font-size: 1.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.wa-weight-head span {
+  font-size: 0.9rem;
+  color: var(--dim);
+}
+
+.wa-weight-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 11rem;
+  margin: 0.7rem 0;
+}
+
+.wa-weight-plot .wa-grid {
+  stroke: var(--line);
+  fill: none;
+}
+
+.wa-axis {
+  fill: var(--dim);
+  font: 12px system-ui;
+}
+
+.wa-weight-plot polyline {
+  stroke: var(--mint);
+  stroke-width: 1.8;
+  stroke-dasharray: 3 3;
+  fill: none;
+}
+
+.wa-weight-plot circle {
+  stroke: var(--bg);
+  stroke-width: 1.25;
+  fill: var(--mint);
+}
+
+.wa-readings summary {
+  font-size: 0.9rem;
+  color: var(--lime);
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.wa-reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.65rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.wa-reading b {
+  font-weight: 600;
+}
+
+.wa-reading span {
+  color: var(--dim);
+}
+
+/* Metric switcher */
+
+.wa-series {
+  display: inline-flex;
+  gap: 0.1rem;
+  padding: 0.19rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  margin: 0.6rem 0 0.35rem;
+}
+
+.wa-series button {
+  padding: 0.45rem 0.75rem;
+  min-height: 2.1rem;
+  border-radius: 0.8rem;
+  color: var(--dim);
+  font-size: 0.85rem;
+}
+
+.wa-series button[aria-pressed="true"] {
+  background: var(--layer);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.wa-unsigned-chart .wa-column-track::before {
+  top: auto;
+  bottom: 0;
+}
+
+.wa-unsigned-chart .wa-column-track i {
+  bottom: 0;
+}
+
+.wa-unsigned-chart .wa-column.missing i {
+  top: auto;
+  bottom: -0.15rem;
+}
+
+.wa-column.unsigned.intake {
+  color: var(--rose);
+}
+
+.wa-column.unsigned.burn {
+  color: var(--mint);
+}
+
+.wa-column.unsigned.steps {
+  color: var(--lime);
+}
+
+.wa-column.unsigned i {
+  background: currentColor;
+}
+
+.wa-column.unsigned.wa-partial i {
+  background: repeating-linear-gradient(-45deg, transparent 0 2px, currentColor 2px 4px);
+  border: 1px solid currentColor;
+}
+
+.wa-partial-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.wa-partial-key::before {
+  content: "";
+  height: 0.65rem;
+  width: 0.65rem;
+  border: 1px solid currentColor;
+  background: repeating-linear-gradient(-45deg, transparent 0 2px, currentColor 2px 3px);
+}
+
+@media (max-width: 355px) {
+  .wa-tile {
+    padding: 0.65rem 0.7rem;
+  }
+
+  .wa-column-value,
+  .wa-column-date {
+    font-size: 0.67rem;
+  }
+}
