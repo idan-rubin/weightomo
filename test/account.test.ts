@@ -1,25 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountActionPath, readAccount } from "../src/account.ts";
-import { createSiteWorker } from "../server/worker.ts";
+import { accountActionPath, readAccount } from "../src/web/account.ts";
+import { createSiteWorker } from "../src/server/worker.ts";
 
 const worker = createSiteWorker({
+  "/home.html": ["text/html; charset=utf-8", "<main>Home</main>"],
   "/index.html": ["text/html; charset=utf-8", "<main>Weight</main>"],
 });
 const origin = "https://weight.example.chatgpt.site";
 const profileUrl = origin + "/api/account";
 
 test("provider links navigate back to the current journal view using a same-origin path", () => {
-  assert.equal(accountActionPath(false, "#week"), "/signin-with-chatgpt?return_to=%2F%23week");
   assert.equal(
-    accountActionPath(true, "#monthly-stats"),
-    "/signout-with-chatgpt?return_to=%2F%23monthly-stats",
+    accountActionPath(false, "#week"),
+    "/signin-with-chatgpt?return_to=%2Fjournal%23week",
   );
-  assert.equal(accountActionPath(false, "//example.com"), "/signin-with-chatgpt?return_to=%2F");
+  assert.equal(accountActionPath(true, "#monthly-stats"), "/signout-with-chatgpt?return_to=%2F");
+  assert.equal(
+    accountActionPath(false, "//example.com"),
+    "/signin-with-chatgpt?return_to=%2Fjournal",
+  );
 });
 
 test("Sites profiles are specific to each request and cannot be cached", async () => {
-  const res = worker.fetch(
+  const res = await worker.fetch(
     new Request(profileUrl, {
       headers: {
         "oai-authenticated-user-id": "person-a",
@@ -35,9 +39,9 @@ test("Sites profiles are specific to each request and cannot be cached", async (
     displayName: "שם לדוגמה",
   });
   assert.equal(res.headers.get("Cache-Control"), "private, no-store");
-  const guest = worker.fetch(new Request(profileUrl));
+  const guest = await worker.fetch(new Request(profileUrl));
   assert.deepEqual(await guest.json(), { state: "signed-out" });
-  const different = worker.fetch(
+  const different = await worker.fetch(
     new Request(profileUrl, {
       headers: {
         "oai-authenticated-user-id": "person-b",
@@ -56,10 +60,10 @@ test("Sites profiles are specific to each request and cannot be cached", async (
 
 test("incomplete identities and non-Sites hosts cannot assert authenticated sessions", async () => {
   const headers = { "oai-authenticated-user-id": "demo" };
-  assert.deepEqual(await worker.fetch(new Request(profileUrl, { headers })).json(), {
+  assert.deepEqual(await (await worker.fetch(new Request(profileUrl, { headers }))).json(), {
     state: "signed-out",
   });
-  const local = worker.fetch(
+  const local = await worker.fetch(
     new Request("http://localhost/api/account", {
       headers: {
         ...headers,
@@ -71,12 +75,12 @@ test("incomplete identities and non-Sites hosts cannot assert authenticated sess
 });
 
 test("the worker leaves provider routes to Dispatch and serves only its own read-only endpoints", async () => {
-  assert.equal(worker.fetch(new Request(origin + "/signin-with-chatgpt")).status, 404);
-  assert.equal(worker.fetch(new Request(origin + "/signout-with-chatgpt")).status, 404);
-  assert.equal(worker.fetch(new Request(origin + "/__proto__")).status, 404);
-  assert.equal(worker.fetch(new Request(profileUrl, { method: "POST" })).status, 405);
-  assert.equal(await worker.fetch(new Request(profileUrl, { method: "HEAD" })).text(), "");
-  assert.equal(await worker.fetch(new Request(origin)).text(), "<main>Weight</main>");
+  assert.equal((await worker.fetch(new Request(origin + "/signin-with-chatgpt"))).status, 404);
+  assert.equal((await worker.fetch(new Request(origin + "/signout-with-chatgpt"))).status, 404);
+  assert.equal((await worker.fetch(new Request(origin + "/__proto__"))).status, 404);
+  assert.equal((await worker.fetch(new Request(profileUrl, { method: "POST" }))).status, 405);
+  assert.equal(await (await worker.fetch(new Request(profileUrl, { method: "HEAD" }))).text(), "");
+  assert.equal(await (await worker.fetch(new Request(origin))).text(), "<main>Home</main>");
 });
 
 test("the account adapter distinguishes a real logged-out session from static and failed requests", async () => {

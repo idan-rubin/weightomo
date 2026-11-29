@@ -9,11 +9,25 @@ export function createSheet() {
   const title = requiredElement("sheetTitle", HTMLElement);
   const content = requiredElement("sheetContent", HTMLElement);
   const closeButton = requiredElement("close", HTMLButtonElement);
+  const status = requiredElement("saveStatus", HTMLElement);
+  function setSaving(busy: boolean) {
+    closeButton.disabled = busy;
+    content.inert = busy;
+    status.hidden = !busy;
+    status.textContent = busy ? "Saving…" : "";
+  }
+
+  function showError(message: string) {
+    status.textContent = message;
+    status.hidden = false;
+  }
+
   let opener: HTMLElement | null = null;
 
   function open(heading: string, html: string) {
     if (!dialog.open)
       opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSaving(false);
     title.textContent = heading;
     content.innerHTML = html;
     if (!dialog.open) dialog.showModal();
@@ -21,7 +35,36 @@ export function createSheet() {
   }
 
   function close() {
-    if (dialog.open) dialog.close();
+    if (dialog.open && !closeButton.disabled) dialog.close();
+  }
+
+  dialog.addEventListener("cancel", (event) => {
+    if (closeButton.disabled) event.preventDefault();
+  });
+  function clear() {
+    setSaving(false);
+    close();
+    content.replaceChildren();
+    title.textContent = "";
+    opener = null;
+  }
+
+  // Detach the original form, including its values, until a fresh read identifies the visitor.
+  function suspendDraft(owner: string) {
+    const heading = title.textContent;
+    const fields = document.createDocumentFragment();
+    fields.append(...content.childNodes);
+    clear();
+    return draftRecovery(owner, () => {
+      open(heading, "");
+      content.append(fields);
+      content.querySelectorAll("button").forEach((button) => {
+        button.disabled = true;
+      });
+      showError(
+        "Your journal changed. Copy any edits you want to keep, then close and reopen this form.",
+      );
+    });
   }
 
   closeButton.addEventListener("click", close);
@@ -46,7 +89,19 @@ export function createSheet() {
     }
     opener = null;
   });
-  return { open, close, dialog };
+  return { open, close, clear, dialog, setSaving, showError, suspendDraft };
 }
 
 export type JournalSheet = ReturnType<typeof createSheet>;
+
+// Undefined means the read failed. Null means the visitor is confirmed signed out.
+export function draftRecovery(owner: string, restore: () => void) {
+  let resolved = false;
+  return (visitor: string | null | undefined): boolean => {
+    if (!resolved && visitor !== undefined) {
+      resolved = true;
+      if (visitor === owner) restore();
+    }
+    return resolved;
+  };
+}

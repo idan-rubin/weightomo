@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { dayTrend, month, stats, week } from "../src/insights.ts";
-import type { Days } from "../src/model.ts";
+import { mock, test } from "node:test";
+import type { Days } from "../src/domain/model.ts";
 
-test("energy averages use paired full-day logs; steps can have their own coverage", () => {
+// The fixtures describe one week as seen from its final Sunday.
+mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 15, 12) });
+const { dayTrend, month, stats, week } = await import("../src/web/insights.ts");
+
+test("burn, intake and steps use independent coverage; net balance uses paired full-day logs", () => {
   const journal: Days = {
     "2026-11-09": { closed: true, intake: 1800, burn: 2200, steps: 10000 },
     "2026-11-10": { closed: false, intake: 500, burn: 2400, steps: 8000 },
@@ -11,7 +14,8 @@ test("energy averages use paired full-day logs; steps can have their own coverag
     "2026-11-15": { closed: false, steps: 1000 },
   };
   const weekly = week("2026-11-15", journal);
-  assert.match(weekly, /1,800 <small>kcal/);
+  assert.match(weekly, /1,900 <small>kcal/);
+  assert.match(weekly, /2,300 <small>kcal/);
   assert.match(weekly, /400 <small>kcal/);
   assert.match(weekly, /1 of 7 days/);
   assert.match(weekly, /6,000 <small>/);
@@ -69,6 +73,35 @@ test("controls grouped by explicitly reported outing require three observations 
 
 test("period boundaries across months use Monday-first weeks and leap-year calendar logic", () => {
   assert.match(week("2026-11-01", {}), /Oct 26 – Nov 1/);
-  assert.match(month("2024-02-01", {}), /data-date="2024-02-29"/);
+  assert.match(month("2024-02-01", {}), /Feb 29, No entry/);
   assert.doesNotMatch(month("2024-02-01", {}), /data-date="2024-03-01"/);
+});
+
+test("intraday captures stay partial after midnight and after closing today's food log", () => {
+  const day = {
+    intake: 1200,
+    burn: 1500,
+    steps: 2100,
+    closed: true,
+    activityTimeZone: "America/New_York",
+  };
+  const journal = {
+    "2026-11-13": { ...day, activityCapturedAt: "2026-11-14T13:00:00Z" },
+    "2026-11-14": { ...day, activityCapturedAt: "2026-11-15T02:00:00Z" },
+    "2026-11-15": { ...day, activityCapturedAt: "2026-11-15T17:00:00Z" },
+  };
+  assert.match(dayTrend("2026-11-15", journal), /1 of 7 days complete/);
+  assert.match(dayTrend("2026-11-15", journal, "burn"), /3 of 7 days recorded · 2 partial/);
+  assert.match(week("2026-11-15", journal), /1 full day/);
+});
+
+test("HealthSyncy-only days show watch burn even before any meals are logged", () => {
+  const journal = { "2026-11-10": { burn: 1450, steps: 0 } };
+  const weekly = week("2026-11-15", journal);
+  assert.match(weekly, /1,450 <small>kcal/);
+  assert.match(weekly, /0 of 7 days/);
+  const statistics = stats("2026-11-15", journal, "week");
+  assert.match(statistics, /Average watch burn/);
+  assert.match(statistics, /1,450 kcal/);
+  assert.doesNotMatch(statistics, /Cumulative deficit|Cumulative surplus/);
 });

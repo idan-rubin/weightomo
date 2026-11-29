@@ -1,6 +1,7 @@
-import { readdir, mkdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join, posix } from "node:path";
-import type { SiteAssets } from "../server/worker.ts";
+import { build } from "esbuild";
+import { readdir, mkdir, readFile } from "node:fs/promises";
+import { dirname, extname, join, posix } from "node:path";
+import type { SiteAssets } from "../src/server/worker.ts";
 
 const contentTypes = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -32,9 +33,21 @@ export async function collectAssets(outDir: string): Promise<SiteAssets> {
 /** Package the browser build and session endpoint as a single Sites Worker. */
 export async function buildWorker(outDir: string, compiledWorker: string): Promise<void> {
   const assets = await collectAssets(outDir);
-  const source = await readFile(compiledWorker, "utf8");
-  const module = source + "\nexport default createSiteWorker(" + JSON.stringify(assets) + ");\n";
   const dir = join(outDir, "server");
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, "index.js"), module);
+  await build({
+    stdin: {
+      contents:
+        'import { createSiteWorker } from "./worker.js";\nexport default createSiteWorker(' +
+        JSON.stringify(assets) +
+        ");",
+      resolveDir: dirname(compiledWorker),
+      sourcefile: "site-entry.js",
+    },
+    outfile: join(dir, "index.js"),
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2023",
+  });
 }

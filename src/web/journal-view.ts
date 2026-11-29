@@ -1,4 +1,4 @@
-import { calendarDate, formatDate, TODAY } from "./calendar.ts";
+import { calendarDate, formatDate, TODAY } from "../domain/calendar.ts";
 import { dayTrend } from "./insights.ts";
 import {
   escapeText,
@@ -8,7 +8,7 @@ import {
   type Entry,
   type Metric,
   type Note,
-} from "./model.ts";
+} from "../domain/model.ts";
 
 const number = new Intl.NumberFormat("en-US");
 const finite = (value: unknown): value is number =>
@@ -32,7 +32,7 @@ function metricRow(
     <span class="label"><b>${label}</b><small>${detail}</small></span></button>`;
 }
 
-function balanceRows(day: Day, current: boolean): string {
+function balanceRows(day: Day): string {
   const intake = finite(day.intake) ? day.intake : null;
   const burn = finite(day.burn) ? day.burn : null;
   const gap = intake !== null && burn !== null ? burn - intake : null;
@@ -42,12 +42,7 @@ function balanceRows(day: Day, current: boolean): string {
       : gap > 0
         ? "Estimated deficit"
         : "Estimated surplus";
-  const burnDetail =
-    burn === null
-      ? "No reading"
-      : current
-        ? "Active + resting · to 3:40 PM"
-        : "Active + resting · full day";
+  const burnDetail = burn === null ? "No reading" : "Active + resting energy";
   const gapDetail =
     gap === null
       ? "Waiting for intake and burn"
@@ -94,8 +89,8 @@ const emptyLog = '<p class="empty">No food entries for this date.</p>';
 export function entryList(date: string, day: Day): string {
   return `<div class="journalItem">${formatDate(date, { dateStyle: "full" })}</div>
     ${day.entries?.map((entry) => foodEntry(entry, false)).join("") || emptyLog}
-    <div class="previewActions">${actionButton("Add or edit entry", "foodEditor", true)}
-    ${date === TODAY ? actionButton("Try a chat correction", "log") : ""}</div>`;
+    <div class="entryActions">${actionButton("Add or edit entry", "foodEditor", true)}
+    ${finite(day.intake) ? actionButton(day.closed ? "Reopen food log" : "Finish food log", "closeLog") : ""}</div>`;
 }
 
 function noteCard(note: Note): string {
@@ -119,22 +114,40 @@ function activity(day: Day): string {
     : "";
 }
 
+export function activityCaptureLabel(day: Day): string {
+  if (!day.activityCapturedAt || !day.activityTimeZone) return "";
+  const captured = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: day.activityTimeZone,
+    timeZoneName: "short",
+  }).format(new Date(day.activityCapturedAt));
+  return "HealthSyncy · captured " + captured;
+}
+
 export function dayView(date: string, days: Days, series: Metric): string {
   const day = days[date] ?? {};
-  const current = date === TODAY;
   const note = day.notes?.[0];
   const ratings = [
     ["Mood", day.mood],
     ["Energy", day.energy],
     ["Eating control", normalizeControl(day.control)],
   ].flatMap(([name, value]) => (value ? [`${name} · ${escapeText(value)}`] : []));
-  const capture = finite(day.burn)
-    ? current
-      ? "HealthSyncy · last capture 3:40 PM"
-      : "HealthSyncy · full-day sample"
-    : "No watch reading for this day";
+  const capture = activityCaptureLabel(day);
+  const emptyDay = !Object.values(day).some((value) =>
+    Array.isArray(value) ? value.length > 0 : value != null,
+  );
   return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2><span>kcal</span></div>
-    ${balanceRows(day, current)}
+    ${
+      emptyDay
+        ? `<p class="sectionText">No records for this day. Sync entries from your weight-tracking chat or add a meal here.</p>
+    <div class="entryActions">${actionButton("Sync from ChatGPT", "sync", true)}${actionButton("Log food", "foodEditor")}</div>`
+        : ""
+    }
+    ${balanceRows(day)}
     ${dayTrend(date, days, series)}
     ${note ? noteCard(note) : ""}${activity(day)}
     ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
@@ -145,7 +158,7 @@ export function dayView(date: string, days: Days, series: Metric): string {
         .map((entry) => foodEntry(entry, true))
         .join("") || emptyLog
     }
-    <p class="barfoot">${capture}</p>`;
+    ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}`;
 }
 
 export function notesJournal(keys: string[], days: Days): string {
@@ -201,7 +214,6 @@ function fridayGroups(days: Days): [FridayGroup, FridayGroup] {
     if (
       !control ||
       typeof day?.outing !== "boolean" ||
-      key < "2026-09-25" ||
       key > TODAY ||
       calendarDate(key).getDay() !== 5
     )
@@ -211,6 +223,11 @@ function fridayGroups(days: Days): [FridayGroup, FridayGroup] {
     if (control === "High") group.high++;
   }
   return [out, home];
+}
+
+function fridayRange(groups: [FridayGroup, FridayGroup]): string {
+  const dates = groups.flatMap((group) => group.dates).sort();
+  return formatDate(dates[0]!, shortDate) + " – " + formatDate(dates.at(-1)!, shortDate);
 }
 
 export function monthlyHighlights(date: string, days: Days, target?: number): string {
@@ -223,7 +240,7 @@ export function monthlyHighlights(date: string, days: Days, target?: number): st
     goal +
     `<section class="note insightCard"><div class="linkrow"><h3>Friday evenings</h3><button class="textbtn" data-action="insights">See the dates</button></div>
     <p>You rated your control over eating high on ${out.high} of ${out.dates.length} Fridays out and ${home.high} of ${home.dates.length} Fridays at home.</p>
-    <small>Sep 25 – Nov 15 · ${out.dates.length + home.dates.length} check-ins</small></section>`
+    <small>${fridayRange([out, home])} · ${out.dates.length + home.dates.length} check-ins</small></section>`
   );
 }
 
@@ -239,7 +256,7 @@ export function fridayEvidence(days: Days): string {
       : "On Fridays you rated your control over eating high more often " +
         (difference > 0 ? "when you went out on your own." : "on evenings at home.");
   return (
-    `<p class="caps">Sep 25 – Nov 15 · sample check-ins</p><p class="sectionText">${summary}</p>` +
+    `<p class="caps">${fridayRange(groups)} · Friday check-ins</p><p class="sectionText">${summary}</p>` +
     groups
       .map(
         (

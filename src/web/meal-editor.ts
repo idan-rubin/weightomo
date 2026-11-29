@@ -1,4 +1,4 @@
-import { escapeText, type Day, type Entry } from "./model.ts";
+import { escapeText, type Day, type Entry } from "../domain/model.ts";
 
 interface MealInput {
   label: string;
@@ -15,7 +15,6 @@ interface EditorOptions {
   date: string;
   onSave: (day: Day) => void;
   open: (title: string, body: string) => void;
-  close: () => void;
 }
 
 function knownCalories(value: unknown): value is number {
@@ -37,7 +36,7 @@ export function updateMeal(day: Day, change: MealChange): Day {
 
   if (change.kind === "add") {
     meal = validateMeal(change.meal);
-    entries.unshift({ ...meal, time: "Manually logged" });
+    entries.unshift({ id: crypto.randomUUID(), ...meal, time: "Manually logged" });
   } else {
     previous = entries[change.index];
     if (!Number.isInteger(change.index) || !previous)
@@ -47,11 +46,8 @@ export function updateMeal(day: Day, change: MealChange): Day {
     } else {
       meal = validateMeal(change.meal);
       const updated = { ...previous, ...meal };
-      if (meal.kcal !== previous.kcal) delete updated.beforeCorrection;
-      if (updated.id === "sample-yogurt" && meal.label !== previous.label) {
-        delete updated.id;
+      if (meal.kcal !== previous.kcal || meal.label !== previous.label)
         delete updated.beforeCorrection;
-      }
       entries[change.index] = updated;
     }
   }
@@ -96,7 +92,7 @@ function entrySelector(entries: Entry[]): string {
   return `<label>Entry<select name="entry"><option value="">Add a new entry</option>${options.join("")}</select></label>`;
 }
 
-export function openMealEditor({ day, date, onSave, open, close }: EditorOptions): void {
+export function openMealEditor({ day, date, onSave, open }: EditorOptions): void {
   const entries = day.entries ?? [];
   const dateLabel = dateFormatter.format(new Date(date + "T12:00:00"));
   open(
@@ -108,7 +104,6 @@ export function openMealEditor({ day, date, onSave, open, close }: EditorOptions
       <label>Estimated calories (kcal)<input name="calories" inputmode="numeric" type="number" min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" required></label>
       <button class="pill primary" type="submit">Add entry</button>
       <button class="textbtn" type="button" hidden>Remove entry</button>
-      <p class="quiet">Edits last for this preview session.</p>
     </form>`,
   );
 
@@ -139,7 +134,6 @@ export function openMealEditor({ day, date, onSave, open, close }: EditorOptions
 
   function commit(change: MealChange): void {
     onSave(updateMeal(day, change));
-    close();
   }
 
   remove.addEventListener("click", () => {

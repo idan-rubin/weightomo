@@ -1,10 +1,9 @@
-import { START, END } from "./calendar.ts";
-import type { Days, Metric } from "./model.ts";
+import { START, END, TODAY } from "../domain/calendar.ts";
+import type { Days, Metric } from "../domain/model.ts";
 import {
   addDays,
   bounds,
   dateOf,
-  DEMO_TODAY,
   direction,
   energyReading,
   energyReadings,
@@ -20,8 +19,8 @@ import {
   shortDate,
   status,
   weekday,
-} from "./analytics-data.ts";
-import type { JournalRow, Reading } from "./analytics-data.ts";
+} from "../domain/analytics-data.ts";
+import type { JournalRow, Reading } from "../domain/analytics-data.ts";
 export { stats } from "./statistics.ts";
 
 function dateButton(key: string): string {
@@ -47,25 +46,31 @@ function averageTile(
 }
 
 function overview(rows: JournalRow[], period: "Week" | "Month"): string {
-  const elapsed = rows.filter((row) => row.key <= DEMO_TODAY);
+  const elapsed = rows.filter((row) => row.key <= TODAY);
   const balances = energyReadings(elapsed);
-  const steps = readings(elapsed.filter(isFinishedDay), "steps");
+  const finished = elapsed.filter(isFinishedDay);
+  const intake = readings(
+    elapsed.filter((row) => row.day.closed),
+    "intake",
+  );
+  const burn = readings(finished, "burn");
+  const steps = readings(finished, "steps");
   const coverage = `${balances.length} of ${elapsed.length} days`;
   const gap = mean(balances, (item) => item.gap);
   const gapTone = gap === null || gap === 0 ? "" : gap > 0 ? "wa-burn" : "wa-intake";
   const tiles = [
     averageTile(
       "Logged intake",
-      mean(balances, (item) => item.intake),
+      mean(intake, (item) => item.value),
       "kcal",
-      coverage,
+      `${intake.length} of ${elapsed.length} days · food log closed`,
       "wa-intake",
     ),
     averageTile(
       "Total burn",
-      mean(balances, (item) => item.burn),
+      mean(burn, (item) => item.value),
       "kcal",
-      coverage,
+      `${burn.length} of ${elapsed.length} days · full-day readings`,
       "wa-burn",
     ),
     averageTile(
@@ -95,9 +100,8 @@ interface PlotReading {
 function plotReading(row: JournalRow, metric: Metric): PlotReading {
   if (metric === "balance") return { row, value: energyReading(row)?.gap ?? null, partial: false };
   const raw = row.day[metric];
-  const value = isFiniteNumber(raw) && row.key <= DEMO_TODAY ? raw : null;
-  const partial =
-    value !== null && !row.day.closed && (metric === "intake" || row.key === DEMO_TODAY);
+  const value = isFiniteNumber(raw) && row.key <= TODAY ? raw : null;
+  const partial = value !== null && (metric === "intake" ? !row.day.closed : !isFinishedDay(row));
   return { row, value, partial };
 }
 
@@ -116,7 +120,7 @@ function chartColumn({ row, value, partial }: PlotReading, metric: Metric, max: 
     tone = signed ? (value === 0 ? "even" : direction(value)) : "unsigned " + metric;
     description = `${absolute} ${unit}${signed ? " " + direction(value) : ""}${partial ? ", partial" : ""}`;
     height = (Math.abs(value) / max) * (signed ? 47 : 94);
-  } else if (!signed && row.recorded && row.key <= DEMO_TODAY) {
+  } else if (!signed && row.recorded && row.key <= TODAY) {
     description = "No " + chartSeries[metric].label.toLowerCase() + " reading";
   }
   return `<button type="button" ${dateButton(row.key)} class="wa-column ${tone}${partial ? " wa-partial" : ""}"
@@ -225,12 +229,12 @@ export function week(date: string, days: Days): string {
 
 function calendarCell(row: JournalRow, selected: string, month: number): string {
   if (row.date.getUTCMonth() !== month) return "<span></span>";
-  const future = row.key > DEMO_TODAY;
+  const future = row.key > TODAY;
   const gap = energyReading(row)?.gap;
   const state = gap !== undefined ? direction(gap) : row.recorded && !future ? "partial" : "";
   const label =
     gap !== undefined ? `${formatNumber(Math.abs(gap))} kcal ${direction(gap)}` : status(row);
-  return `<button type="button" data-date="${row.key}" class="ws-calday ${row.key === selected ? "ws-selected" : ""} ${future ? "ws-future" : ""}"
+  return `<button type="button" ${dateButton(row.key)} class="ws-calday ${row.key === selected ? "ws-selected" : ""} ${future ? "ws-future" : ""}"
     aria-label="${shortDate.format(row.date)}, ${label}">${row.date.getUTCDate()}<i class="ws-dot ws-${state}"></i></button>`;
 }
 
@@ -238,9 +242,7 @@ export function month(date: string, days: Days, insightHtml = ""): string {
   const selected = dateOf(date);
   const [first, last] = bounds(selected, "month");
   const cells = journalRows(mondayOfWeek(first), addDays(mondayOfWeek(last), 6), days);
-  const elapsed = cells.filter(
-    (row) => row.date >= first && row.date <= last && row.key <= DEMO_TODAY,
-  );
+  const elapsed = cells.filter((row) => row.date >= first && row.date <= last && row.key <= TODAY);
   const weekdays = ["M", "T", "W", "T", "F", "S", "S"]
     .map((d) => `<span class="ws-weekday">${d}</span>`)
     .join("");

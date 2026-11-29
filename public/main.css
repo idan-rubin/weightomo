@@ -20,7 +20,6 @@
   --note-line: #394642;
   --note-ink: #e4ecd4;
   --canvas: #edece6;
-  --caption: #515a56;
   --axis: #788182;
   --chart-neutral: #c5d1ce;
   --date: clamp(2.8rem, 11.75vw, 4.65rem);
@@ -55,7 +54,6 @@
   --canvas: #e9eee8;
   --axis: #69796e;
   --chart-neutral: #65766c;
-  --caption: #445449;
 }
 
 /* Document and controls */
@@ -72,7 +70,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -114,17 +113,6 @@ p {
   width: min(100%, 42rem);
   margin: 1rem auto 3rem;
   padding: 0 1rem;
-}
-
-.caption {
-  display: flex;
-  justify-content: space-between;
-  color: var(--caption);
-  margin: 0 0.35rem 0.75rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  align-items: center;
-  gap: 0.4rem;
 }
 
 .face {
@@ -476,7 +464,8 @@ dialog::backdrop {
 }
 
 input,
-select {
+select,
+textarea {
   background: var(--layer);
   border: 1px solid var(--line);
   color: var(--fg);
@@ -579,8 +568,8 @@ select {
   box-shadow: 0 0.65rem 2rem rgb(0 0 0 / 20%);
 }
 
-.settingsMenu[hidden] {
-  display: none;
+[hidden] {
+  display: none !important;
 }
 
 .settingsMenu .menuGroup + .menuGroup {
@@ -743,7 +732,7 @@ select {
   color: var(--dim);
 }
 
-.previewActions {
+.entryActions {
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
@@ -810,13 +799,6 @@ select {
   .shell {
     padding: 0;
     margin: 0 auto;
-  }
-
-  .caption {
-    padding: 0.67rem 1.05rem 0;
-    font-size: 0.73rem;
-    margin-bottom: 0;
-    color: var(--dim);
   }
 
   .face {
@@ -900,4 +882,14 @@ select {
 }
 #journalHeading {
   grid-column: 1 / -1;
+}
+
+.rows textarea {
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+}
+
+#saveStatus {
+  margin: 0.8rem 0 0;
 }

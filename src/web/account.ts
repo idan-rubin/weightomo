@@ -40,9 +40,9 @@ export async function readAccount(fetcher: typeof fetch = fetch): Promise<Accoun
 
 /** The journal uses hash navigation. The provider return path always stays on the app origin. */
 export function accountActionPath(signedIn: boolean, hash: string): string {
-  const route = ["#week", "#month", "#stats", "#monthly-stats"].includes(hash) ? "/" + hash : "/";
+  const view = ["#week", "#month", "#stats", "#monthly-stats"].includes(hash) ? hash : "";
   const action = signedIn ? "/signout-with-chatgpt" : "/signin-with-chatgpt";
-  return action + "?return_to=" + encodeURIComponent(route);
+  return action + "?return_to=" + encodeURIComponent(signedIn ? "/" : "/journal" + view);
 }
 
 export function initializeAccountMenu(status: HTMLElement, action: HTMLAnchorElement): void {
@@ -63,7 +63,7 @@ export function initializeAccountMenu(status: HTMLElement, action: HTMLAnchorEle
         const previousId = current.state === "signed-in" ? current.id : null;
         const nextId = next.state === "signed-in" ? next.id : null;
         if (previousId !== nextId) {
-          // Each visit starts a new in-memory journal when the provider account changes.
+          // Each visit loads the active account’s journal when the provider account changes.
           location.reload();
           return;
         }

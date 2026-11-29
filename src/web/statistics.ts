@@ -1,8 +1,8 @@
-import { escapeText, normalizeControl, type Days } from "./model.ts";
+import { TODAY } from "../domain/calendar.ts";
+import { escapeText, normalizeControl, type Days } from "../domain/model.ts";
 import {
   bounds,
   dateOf,
-  DEMO_TODAY,
   direction,
   energyReadings,
   formatNumber,
@@ -13,8 +13,8 @@ import {
   readings,
   shortDate,
   total,
-} from "./analytics-data.ts";
-import type { EnergyReading, JournalRow, Period } from "./analytics-data.ts";
+} from "../domain/analytics-data.ts";
+import type { EnergyReading, JournalRow, Period } from "../domain/analytics-data.ts";
 
 function line(label: string, value: string, note = ""): string {
   return `<div class="ws-statline"><div>${escapeText(label)}${note ? "<small>" + escapeText(note) + "</small>" : ""}</div><strong>${escapeText(value)}</strong></div>`;
@@ -112,7 +112,16 @@ function activitySection(rows: JournalRow[]): string {
   const workouts = rows.map((row) => workoutCount(row.day.workout)).filter((n) => n !== null);
   const minutes = readings(rows, "minutes");
   const distances = readings(rows, "km");
+  const dailyBurn = readings(rows.filter(isFinishedDay), "burn");
   const items: string[] = [];
+  if (dailyBurn.length)
+    items.push(
+      line(
+        "Average watch burn",
+        formatNumber(total(dailyBurn, (reading) => reading.value) / dailyBurn.length) + " kcal",
+        dailyBurn.length + " completed days with burn recorded",
+      ),
+    );
   if (steps.length)
     items.push(
       line(
@@ -120,7 +129,7 @@ function activitySection(rows: JournalRow[]): string {
         formatNumber(total(steps, (r) => r.value)),
         steps.length +
           " days with steps" +
-          (steps.length > finished.length ? ", including today so far" : ""),
+          (steps.length > finished.length ? ", including partial readings" : ""),
       ),
     );
   if (finished.length)
@@ -128,7 +137,7 @@ function activitySection(rows: JournalRow[]): string {
       line(
         "Average daily steps",
         formatNumber(total(finished, (r) => r.value) / finished.length),
-        finished.length + " past or closed days with steps",
+        finished.length + " completed days with steps",
       ),
     );
   if (workouts.length)
@@ -184,7 +193,7 @@ function weightSection(rows: JournalRow[]): string {
           );
   }
   const complete = energyReadings(rows);
-  if (complete.length >= 7 && complete.length === rows.filter(isFinishedDay).length) {
+  if (complete.length >= 7 && complete.length === rows.filter((row) => row.key < TODAY).length) {
     const estimate = -total(complete, (item) => item.gap) / 3500;
     detail +=
       line(
@@ -295,7 +304,7 @@ function patternSection(rows: JournalRow[]): string {
 
 export function stats(date: string, days: Days, scope: Period = "month"): string {
   const [start, last] = bounds(dateOf(date), scope);
-  const end = new Date(Math.min(last.getTime(), dateOf(DEMO_TODAY).getTime()));
+  const end = new Date(Math.min(last.getTime(), dateOf(TODAY).getTime()));
   const rows = journalRows(start, end, days);
   const title = scope === "week" ? "Weekly statistics" : "Monthly statistics";
   const content = rows.length

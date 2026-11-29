@@ -1,7 +1,6 @@
 import type { Day, Days } from "./model.ts";
 
-import { TODAY as DEMO_TODAY } from "./model.ts";
-export { DEMO_TODAY };
+import { TODAY } from "./calendar.ts";
 const DAY_MS = 86_400_000;
 const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 export const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
@@ -77,7 +76,7 @@ export function isFiniteNumber(value: unknown): value is number {
 
 export function energyReading(row: JournalRow): EnergyReading | null {
   const { closed, burn, intake } = row.day;
-  if (row.key > DEMO_TODAY || !closed || !isFiniteNumber(burn) || !isFiniteNumber(intake))
+  if (!isFinishedDay(row) || !closed || !isFiniteNumber(burn) || !isFiniteNumber(intake))
     return null;
   return { row, intake, burn, gap: burn - intake };
 }
@@ -90,19 +89,29 @@ export function readings(rows: JournalRow[], field: Measurement): Reading[] {
   const observations: Reading[] = [];
   for (const row of rows) {
     const value = row.day[field];
-    if (row.key <= DEMO_TODAY && isFiniteNumber(value)) observations.push({ row, value });
+    if (row.key <= TODAY && isFiniteNumber(value)) observations.push({ row, value });
   }
   return observations;
 }
 
 export function isFinishedDay(row: JournalRow): boolean {
-  return row.key < DEMO_TODAY || (row.key === DEMO_TODAY && row.day.closed === true);
+  if (row.key >= TODAY) return false;
+  const { activityCapturedAt, activityTimeZone } = row.day;
+  if (!activityCapturedAt || !activityTimeZone) return true;
+  // A past date can still have only an intraday watch snapshot.
+  const captureDay = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: activityTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(activityCapturedAt));
+  return captureDay > row.key;
 }
 
 export function status(row: JournalRow): string {
-  if (row.key > DEMO_TODAY) return "Upcoming";
+  if (row.key > TODAY) return "Upcoming";
   if (!row.recorded) return "No entry";
-  if (row.key === DEMO_TODAY && !row.day.closed) return "In progress";
+  if (row.key === TODAY) return "In progress";
   if (!isFiniteNumber(row.day.burn)) return "Burn missing";
   if (!row.day.closed || !isFiniteNumber(row.day.intake)) return "Food log open";
   return "Partial";

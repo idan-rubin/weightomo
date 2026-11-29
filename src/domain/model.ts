@@ -1,7 +1,6 @@
 /** Local calendar date represented as YYYY-MM-DD. */
 export type DateKey = string;
 
-export const TODAY: DateKey = "2026-11-15";
 export type Metric = "balance" | "intake" | "burn" | "steps";
 
 export interface Entry {
@@ -21,6 +20,9 @@ export interface Note {
 }
 
 export interface Day {
+  /** Capture instant and reporting zone for a HealthSyncy daily snapshot. */
+  activityCapturedAt?: string;
+  activityTimeZone?: string;
   intake?: number | null;
   burn?: number | null;
   intakeLow?: number | null;

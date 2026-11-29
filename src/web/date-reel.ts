@@ -1,8 +1,14 @@
-import { START, END, boundedDate, formatDate, shiftDate } from "./calendar.ts";
+import { START, END, boundedDate, calendarDate, shiftDate } from "../domain/calendar.ts";
 
 export interface DateReel {
   select(date: string, center?: boolean, animate?: boolean): void;
   center(animate?: boolean): void;
+}
+
+/** Mount only the dates near the selection, even when jumping back several years. */
+export function reelWindow(date: string): [string, string] {
+  const anchor = boundedDate(date);
+  return [boundedDate(shiftDate(anchor, -42)), boundedDate(shiftDate(anchor, 42))];
 }
 
 /** A horizontal snap picker. Only user selection notifies the journal controller. */
@@ -12,30 +18,40 @@ export function createDateReel(
   onSelect: (date: string) => void,
 ): DateReel {
   const buttons = new Map<string, HTMLButtonElement>();
-  const dates = document.createDocumentFragment();
+  const fullLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "full" });
+  const shortWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+  let first = "";
+  let last = "";
 
-  for (let date = START; date <= END; date = shiftDate(date, 1)) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.id = "d" + date;
-    button.className = "dateKey";
-    button.dataset.pick = date;
-    button.tabIndex = -1;
-    button.setAttribute("aria-pressed", "false");
-    button.setAttribute("aria-label", formatDate(date, { dateStyle: "full" }));
+  function mountDates(anchor: string): void {
+    [first, last] = reelWindow(anchor);
+    buttons.clear();
+    const dates = document.createDocumentFragment();
+    for (let date = first; date <= last; date = shiftDate(date, 1)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "d" + date;
+      button.className = "dateKey";
+      button.dataset.pick = date;
+      button.tabIndex = -1;
+      button.setAttribute("aria-pressed", "false");
+      const calendarDay = calendarDate(date);
+      button.setAttribute("aria-label", fullLabel.format(calendarDay));
 
-    const label = document.createElement("span");
-    const weekday = document.createElement("small");
-    weekday.textContent = formatDate(date, { weekday: "short" }).toUpperCase();
-    const day = document.createElement("strong");
-    day.textContent = formatDate(date, { day: "numeric" });
-    label.append(weekday, day);
-    button.append(label);
-    dates.append(button);
-    buttons.set(date, button);
+      const label = document.createElement("span");
+      const weekday = document.createElement("small");
+      weekday.textContent = shortWeekday.format(calendarDay).toUpperCase();
+      const day = document.createElement("strong");
+      day.textContent = String(calendarDay.getDate());
+      label.append(weekday, day);
+      button.append(label);
+      dates.append(button);
+      buttons.set(date, button);
+    }
+
+    root.replaceChildren(dates);
   }
 
-  root.replaceChildren(dates);
   root.setAttribute("role", "group");
   root.removeAttribute("tabindex");
 
@@ -58,10 +74,16 @@ export function createDateReel(
 
   function select(date: string, shouldCenter = true, animate = false): void {
     const next = boundedDate(date);
+    const rebuild =
+      !buttons.has(next) ||
+      (first > START && next <= shiftDate(first, 7)) ||
+      (last < END && next >= shiftDate(last, -7));
+    const restoreFocus = rebuild && root.contains(document.activeElement);
+    if (rebuild) mountDates(next);
     const button = buttons.get(next);
     if (!button) return;
     const previous = buttons.get(selected);
-    if (previous !== button) {
+    if (rebuild || previous !== button) {
       if (previous) {
         previous.tabIndex = -1;
         previous.setAttribute("aria-pressed", "false");
@@ -70,7 +92,8 @@ export function createDateReel(
       button.tabIndex = 0;
       button.setAttribute("aria-pressed", "true");
     }
-    if (shouldCenter) center(animate);
+    if (restoreFocus) button.focus({ preventScroll: true });
+    if (shouldCenter || rebuild) center(animate && !rebuild);
   }
 
   function choose(date: string, shouldCenter: boolean, animate = false): void {

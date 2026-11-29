@@ -5,5 +5,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["scripts/**/*.ts", "server/**/*.ts", "test/**/*.ts"]
+  "include": ["scripts/**/*.ts", "src/server/**/*.ts", "test/**/*.ts"]
 }

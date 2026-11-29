@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "rootDir": "." },
-  "include": ["server/worker.ts"]
+  "include": ["src/server/worker.ts"]
 }
