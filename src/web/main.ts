@@ -260,7 +260,7 @@ function initJournal(): void {
     if (action && journal && !saving) {
       const { revision, journalId, days, goals } = journal;
       const context: JournalContext = {
-        date,
+        date: trigger.dataset.noteDate ?? date,
         period: view === "day" ? "day" : period(),
         days,
         goals,
@@ -272,7 +272,7 @@ function initJournal(): void {
           void persist({ month, goal }, revision, journalId);
         },
       };
-      handleJournalAction(action, context);
+      handleJournalAction(action, context, trigger.dataset.noteIndex);
     }
   }
 

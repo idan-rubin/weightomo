@@ -143,7 +143,27 @@ function openSync(sheet: JournalSheet, date: string, period: JournalContext["per
   });
 }
 
-export function handleJournalAction(action: string, context: JournalContext): void {
+export function updateFeedback(day: Day, text: string, index?: number): Day {
+  const notes = day.notes ?? [];
+  if (index !== undefined) {
+    const original = notes[index];
+    if (!original) throw new RangeError("The selected note no longer exists.");
+    return { ...day, notes: notes.with(index, { ...original, text }) };
+  }
+  const note = {
+    id: crypto.randomUUID(),
+    theme: "ChatGPT feedback",
+    time: "Saved from chat",
+    text,
+  };
+  return { ...day, notes: [note, ...notes] };
+}
+
+export function handleJournalAction(
+  action: string,
+  context: JournalContext,
+  noteIndex?: string,
+): void {
   const { days, goals, sheet, date } = context;
   const day = days[date] ?? {};
   const month = date.slice(0, 7);
@@ -208,25 +228,26 @@ export function handleJournalAction(action: string, context: JournalContext): vo
       );
       return;
     }
-    case "addNote": {
+    case "addNote":
+    case "editNote": {
+      const index = action === "editNote" ? Number(noteIndex) : undefined;
+      const note = index === undefined ? undefined : day.notes?.[index];
+      if (index !== undefined && !note) {
+        sheet.showError("This note is no longer available. Reopen your saved notes.");
+        return;
+      }
       editForm(
         sheet,
-        "Save a ChatGPT note · " + dateLabel,
-        '<label>Feedback from your conversation<textarea name="feedback" rows="5" maxlength="2000" required></textarea></label>',
-        "Save note",
+        (note ? "Edit note · " : "Save a ChatGPT note · ") + dateLabel,
+        `<label>Feedback from your conversation<textarea name="feedback" rows="5" maxlength="${note ? 8000 : 2000}" required>${escapeText(note?.text)}</textarea></label>`,
+        note ? "Save changes" : "Save note",
         (values) => {
           const text = fieldValue(values, "feedback")?.trim();
           if (!text) {
-            sheet.showError("Paste the feedback you want to save.");
+            sheet.showError("Enter the feedback you want to save.");
             return;
           }
-          save({
-            ...day,
-            notes: [
-              { id: crypto.randomUUID(), theme: "ChatGPT feedback", time: "Saved from chat", text },
-              ...(day.notes ?? []),
-            ],
-          });
+          save(updateFeedback(day, text, index));
         },
       );
       return;

@@ -6,6 +6,7 @@ const { localDateKey, START, TODAY, END, shiftDate, shiftMonth, weekRange } =
   await import("../src/domain/calendar.ts");
 const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal } =
   await import("../src/web/journal-view.ts");
+const { updateFeedback } = await import("../src/web/journal-actions.ts");
 
 test("period navigation respects calendar months and weeks across daylight saving", () => {
   assert.deepEqual(weekRange("2026-11-01"), ["2026-10-26", "2026-11-01"]);
@@ -113,6 +114,42 @@ test("rendered journal data is escaped on both the daily face and saved notes", 
     assert.doesNotMatch(markup, /<test>/);
   }
   assert.match(notes, /&lt;em&gt;Sample&lt;\/em&gt;/);
+});
+
+test("saved notes open the selected date and note from the daily and monthly views", () => {
+  const first = { theme: "Feedback", time: "10:00", text: "A note" };
+  const second = { ...first, id: "note-b" };
+  const days = {
+    "2026-11-09": { notes: [first, second] },
+    "2026-11-15": { notes: [second] },
+  };
+  const targets = (html: string) =>
+    [
+      ...html.matchAll(/data-action="editNote" data-note-date="([^"]+)" data-note-index="(\d+)"/g),
+    ].map((match) => [match[1], match[2]]);
+  assert.deepEqual(targets(dayView("2026-11-09", days, "balance")), [["2026-11-09", "0"]]);
+  assert.deepEqual(targets(notesJournal(Object.keys(days), days)), [
+    ["2026-11-15", "0"],
+    ["2026-11-09", "0"],
+    ["2026-11-09", "1"],
+  ]);
+});
+
+test("editing feedback changes only the selected text, including for notes saved without an ID", () => {
+  const first = { theme: "Feedback", time: "10:00", text: "Original" };
+  const second = { ...first, id: "note-b" };
+  const day = { intake: 650, closed: true, notes: [first, second] };
+  const corrected = updateFeedback(day, "Corrected", 1);
+  assert.deepEqual(corrected, { ...day, notes: [first, { ...second, text: "Corrected" }] });
+  assert.deepEqual(updateFeedback(corrected, "Legacy correction", 0), {
+    ...day,
+    notes: [
+      { ...first, text: "Legacy correction" },
+      { ...second, text: "Corrected" },
+    ],
+  });
+  assert.equal(second.text, "Original");
+  assert.throws(() => updateFeedback(day, "Missing", 2), RangeError);
 });
 
 test("the Friday card and its drilldown count normalized check-ins and exclude unknown ratings", () => {

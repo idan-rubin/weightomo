@@ -88,9 +88,13 @@ export function entryList(date: string, day: Day): string {
     ${finite(day.intake) ? actionButton(day.closed ? "Reopen food log" : "Finish food log", "closeLog") : ""}</div>`;
 }
 
-function noteCard(note: Note): string {
+function editNoteButton(date: string, index: number): string {
+  return `<button type="button" class="textbtn" data-action="editNote" data-note-date="${escapeText(date)}" data-note-index="${index}">Edit note</button>`;
+}
+
+function noteCard(note: Note, date: string): string {
   return `<section class="note"><div class="linkrow"><h3>From ChatGPT</h3><span class="quiet">${escapeText(note.time)}</span></div>
-    <p>${escapeText(note.text)}</p></section>`;
+    <p>${escapeText(note.text)}</p>${editNoteButton(date, 0)}</section>`;
 }
 
 function activity(day: Day): string {
@@ -156,7 +160,7 @@ export function dayView(date: string, days: Days, series: Metric, isNewJournal =
     <div class="entryActions">${actionButton("Log a meal", "foodEditor", true)}${actionButton("Bring entries from chat", "sync")}</div></section>`;
   return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2>${metrics ? "<span>kcal</span>" : ""}</div>
     ${emptyDay ? welcome : metrics}
-    ${note ? noteCard(note) : ""}
+    ${note ? noteCard(note, date) : ""}
     ${activitySummary}
     ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}
     ${weighIn}
@@ -179,9 +183,9 @@ export function notesJournal(keys: string[], days: Days): string {
     .reverse()
     .flatMap((key) =>
       (days[key]?.notes ?? []).map(
-        (note) => `<article class="journalItem">
+        (note, index) => `<article class="journalItem">
       <div class="linkrow"><b>${escapeText(note.theme)}</b><button class="textbtn" data-date="${escapeText(key)}">${formatDate(key, shortDate)}</button></div>
-      <span class="quiet">${escapeText(note.time)} · ChatGPT</span><p>${escapeText(note.text)}</p></article>`,
+      <span class="quiet">${escapeText(note.time)} · ChatGPT</span><p>${escapeText(note.text)}</p>${editNoteButton(key, index)}</article>`,
       ),
     );
   return records.join("") || '<p class="empty">No saved feedback in this period.</p>';
