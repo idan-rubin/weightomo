@@ -105,16 +105,19 @@ export function createSiteWorker(assets: SiteAssets) {
       }
 
       const isJournal = path === "/journal" || path === "/journal/";
-      const assetPath = isJournal
-        ? "/index.html"
-        : path === "/" || path === "/index.html"
-          ? "/home.html"
-          : path;
+      const isHome = path === "/" || path === "/index.html" || path === "/home.html";
+      const assetPath = isJournal ? "/index.html" : isHome ? "/home.html" : path;
       const asset = Object.hasOwn(assets, assetPath) ? assets[assetPath] : undefined;
       if (path !== "/api/account" && !asset)
         return new Response(null, { status: 404, headers: privateHeaders });
       if (request.method !== "GET" && request.method !== "HEAD")
         return methodNotAllowed("GET, HEAD");
+      if (isHome && account.state === "signed-in") {
+        return new Response(null, {
+          status: 302,
+          headers: { ...privateHeaders, Location: "/journal" },
+        });
+      }
       if (path === "/api/account") {
         const body = request.method === "GET" ? JSON.stringify(account) : null;
         return new Response(body, {

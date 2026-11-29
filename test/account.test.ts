@@ -10,6 +10,27 @@ const worker = createSiteWorker({
 const origin = "https://weight.example.chatgpt.site";
 const profileUrl = origin + "/api/account";
 
+test("returning visitors open their journal without a second sign-in", async () => {
+  const headers = {
+    "oai-authenticated-user-id": "returning-visitor",
+    "oai-authenticated-user-email": "visitor@example.invalid",
+  };
+  for (const path of ["/", "/index.html", "/home.html"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const home = await worker.fetch(new Request(origin + path, { method, headers }));
+      assert.equal(home.status, 302);
+      assert.equal(home.headers.get("Location"), "/journal");
+      assert.equal(home.headers.get("Cache-Control"), "private, no-store");
+      const guest = await worker.fetch(new Request(origin + path, { method }));
+      assert.equal(guest.status, 200);
+      assert.equal(guest.headers.get("Location"), null);
+    }
+  }
+  const journal = await worker.fetch(new Request(origin + "/journal", { headers }));
+  assert.equal(journal.status, 200);
+  assert.equal(await journal.text(), "<main>Weight</main>");
+});
+
 test("provider links navigate back to the current journal view using a same-origin path", () => {
   assert.equal(
     accountActionPath(false, "#week"),
