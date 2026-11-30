@@ -792,6 +792,50 @@ textarea {
   color: var(--dim);
 }
 
+.goalCard .goalOutlook {
+  margin-top: 0.7rem;
+  color: var(--fg);
+}
+
+.goalSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goalSteps li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  font-size: 0.86rem;
+}
+
+.goalSteps span {
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+
+.goalSteps .done {
+  border-color: transparent;
+  background: var(--layer);
+}
+
+.goalSteps .done b::after {
+  content: " ✓";
+}
+
+.daily-weight small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--dim);
+  font-size: 0.86rem;
+}
+
 .goalCard progress {
   appearance: none;
   -webkit-appearance: none;

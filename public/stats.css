@@ -274,6 +274,11 @@
   font-weight: 600;
 }
 
+.ws-section .ws-reading {
+  margin-top: 0.8rem;
+  color: var(--fg);
+}
+
 .ws-section .ws-footnote {
   font-size: 0.8rem;
   margin-top: 0.65rem;

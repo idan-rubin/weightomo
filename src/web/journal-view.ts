@@ -1,5 +1,12 @@
 import { calendarDate, formatDate, TODAY } from "../domain/calendar.ts";
 import { formatNumber } from "../domain/analytics-data.ts";
+import {
+  goalSteps,
+  tenths,
+  weightTrend,
+  type GoalStep,
+  type TrendPoint,
+} from "../domain/weight-trend.ts";
 import { dayTrend } from "./insights.ts";
 import {
   escapeText,
@@ -138,6 +145,30 @@ export function activityCaptureLabel(day: Day): string {
   return "HealthSyncy · captured " + captured;
 }
 
+function weighIn(date: string, days: Days): string {
+  const weight = days[date]?.weight;
+  if (!finite(weight)) return "";
+  const point = weightTrend(days).find((reading) => reading.key === date);
+  let reading = "";
+  if (point?.smoothed) {
+    const offset = tenths(point.weight - point.trend);
+    const rate = point.pace === null ? "" : Math.abs(point.pace * 7).toFixed(1);
+    const heading =
+      point.pace === null
+        ? ""
+        : rate === "0.0"
+          ? ", which is holding level"
+          : `, which is heading ${point.pace < 0 ? "down" : "up"} about ${rate} lb a week`;
+    reading =
+      (offset === 0
+        ? "Right on your trend"
+        : `${Math.abs(offset).toFixed(1)} lb ${offset > 0 ? "above" : "below"} your trend`) +
+      ` of ${point.trend.toFixed(1)} lb${heading}.`;
+  }
+  return `<section class="daily-weight"><div class="subHeader"><h3>Weigh-in</h3><button class="textbtn" data-action="weight">Edit</button></div>
+    <p>${number.format(weight)} lb</p>${reading ? `<small>${reading}</small>` : ""}</section>`;
+}
+
 export function dayView(date: string, days: Days, isNewJournal = false): string {
   const day = days[date] ?? {};
   const note = day.notes?.[0];
@@ -149,9 +180,6 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
   if (typeof day.outing === "boolean") ratings.push(day.outing ? "Went out" : "Stayed in");
   const metrics = balanceRows(day);
   const activitySummary = activity(day);
-  const weighIn = finite(day.weight)
-    ? `<section class="daily-weight"><div class="subHeader"><h3>Weigh-in</h3><button class="textbtn" data-action="weight">Edit</button></div><p>${number.format(day.weight)} lb</p></section>`
-    : "";
   const entries = day.entries ?? [];
   const foodLog = `<section class="daily-entries"><div class="subHeader"><h3>${entries.length ? "Recent entries" : "Food log"}</h3>${entries.length ? '<button data-action="entries" class="textbtn">View day log</button>' : ""}</div>
     ${
@@ -174,7 +202,7 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
     ${note ? noteCard(note, date) : ""}
     ${activitySummary}
     ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}
-    ${weighIn}
+    ${weighIn(date, days)}
     ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
     ${emptyDay ? "" : foodLog}
     ${dayTrend(date, days)}`;
@@ -194,33 +222,67 @@ export function notesJournal(keys: string[], days: Days): string {
   return records.join("") || '<p class="empty">No saved feedback in this period.</p>';
 }
 
-function goalCard(month: string, days: Days, target?: number): string {
-  const weights = Object.keys(days)
-    .filter((key) => key.startsWith(month) && key <= TODAY)
-    .sort()
-    .flatMap((key) => {
-      const weight = days[key]?.weight;
-      return finite(weight) ? [weight] : [];
-    });
-  const first = weights[0],
-    last = weights.at(-1);
-  let description = "Choose a target weight for this month.";
+function goalOutlook(points: TrendPoint[], steps: GoalStep[], target: number, current: boolean) {
+  const last = points.at(-1);
+  const goal = steps.at(-1);
+  if (!last || !goal) return "";
+  const pounds = number.format(target) + " lb";
+  if (goal.reached)
+    return `${last.smoothed ? "Your trend" : "You"} reached ${pounds} on ${formatDate(goal.reached, shortDate)}.`;
+  if (!current)
+    return `The month ended ${Math.abs(tenths(target - last.trend)).toFixed(1)} lb from the target.`;
+  if (last.pace === null) return "A date for the target needs three weigh-ins across two weeks.";
+  const rate = Math.abs(last.pace * 7).toFixed(1);
+  if (rate === "0.0")
+    return "Your trend is level right now, so there is no date for the target yet.";
+  if (goal.expected)
+    return `At this pace, about ${rate} lb a week, you reach ${pounds} around ${formatDate(goal.expected, shortDate)}.`;
+  return Math.sign(last.pace) === Math.sign(target - last.trend)
+    ? `At this pace, about ${rate} lb a week, the target is more than a year away.`
+    : `Your trend is moving about ${rate} lb a week the other way right now, so there is no date for the target yet.`;
+}
+
+function goalCard(month: string, days: Days, target: number): string {
+  const points = weightTrend(days).filter((point) => point.key.startsWith(month));
+  const first = points.at(0);
+  const last = points.at(-1);
+  const pounds = number.format(target) + " lb";
+  if (!first || !last)
+    return `<section class="goalCard"><div class="linkrow"><h3>Weight goal</h3></div><p>Target ${pounds} · waiting for a weigh-in.</p></section>`;
+  const description = last.smoothed
+    ? `Trend ${last.trend.toFixed(1)} lb · latest weigh-in ${number.format(last.weight)} lb · target ${pounds}.`
+    : `${number.format(last.weight)} lb at the latest weigh-in · target ${pounds}.`;
+  const start = tenths(first.trend);
   let progress = "";
-  if (finite(target)) {
-    description =
-      last === undefined
-        ? `Target ${number.format(target)} lb · waiting for a weigh-in.`
-        : `${number.format(last)} lb at the latest weigh-in · target ${number.format(target)} lb.`;
-    if (weights.length > 1 && first !== undefined && last !== undefined && first !== target) {
-      const percent = Math.max(
-        0,
-        Math.min(100, Math.round((100 * (last - first)) / (target - first))),
-      );
-      progress = `<progress aria-label="Monthly weight goal" max="100" value="${percent}"></progress>
-        <small>${percent}% of the way from ${number.format(first)} lb to ${number.format(target)} lb</small>`;
-    }
+  if (points.length > 1 && start !== target) {
+    const percent = Math.max(
+      0,
+      Math.min(100, Math.round((100 * (tenths(last.trend) - start)) / (target - start))),
+    );
+    progress = `<progress aria-label="Monthly weight goal" max="100" value="${percent}"></progress>
+        <small>${percent}% of the way from ${number.format(start)} lb to ${pounds}</small>`;
   }
-  return `<section class="goalCard"><div class="linkrow"><h3>Weight goal</h3></div><p>${description}</p>${progress}</section>`;
+  const current = month === TODAY.slice(0, 7);
+  const steps = goalSteps(points, target);
+  const outlook = goalOutlook(points, steps, target, current);
+  const dated = steps.some((step) => step.reached || (current && step.expected));
+  const list =
+    steps.length > 1 && dated
+      ? `<ol class="goalSteps" aria-label="Steps to the target">${steps
+          .map(({ weight, reached, expected }) => {
+            const when = reached
+              ? formatDate(reached, shortDate)
+              : !current
+                ? "Not reached"
+                : expected
+                  ? "around " + formatDate(expected, shortDate)
+                  : "Not yet";
+            return `<li${reached ? ' class="done"' : ""}><b>${number.format(weight)} lb</b><span>${when}</span></li>`;
+          })
+          .join("")}</ol>`
+      : "";
+  return `<section class="goalCard"><div class="linkrow"><h3>Weight goal</h3></div><p>${description}</p>${progress}
+    ${outlook ? `<p class="goalOutlook">${outlook}</p>` : ""}${list}</section>`;
 }
 
 type FridayGroup = { dates: string[]; high: number };

@@ -76,7 +76,75 @@ test("one reading is a single measurement; two equal readings render a flat fini
   assert.match(graph, /No change/);
   assert.match(graph, /2 dated weigh-ins/);
   assert.match(graph, /<polyline/);
-  assert.doesNotMatch(graph, /NaN|Infinity/);
+  assert.match(graph, /<h3>Measured weight<\/h3>/);
+  assert.doesNotMatch(graph, /NaN|Infinity|wa-trendline/);
+});
+
+test("three weigh-ins in four weeks become a trend that one high reading barely moves", () => {
+  const journal: Days = {
+    "2026-10-25": { weight: 185 },
+    "2026-11-01": { weight: 184 },
+    "2026-11-08": { weight: 183 },
+    "2026-11-15": { weight: 185 },
+  };
+  const graph = month("2026-11-15", journal);
+  assert.match(graph, /<h3>Weight trend<\/h3>/);
+  assert.match(graph, /<strong>184\.1 <small>lb<\/small><\/strong><span>0\.1 lb up<\/span>/);
+  assert.match(graph, /Latest weigh-in 185\.0 lb · Nov 15/);
+  assert.match(graph, /<title>Nov 15 · 185\.0 lb · trend 184\.1 lb<\/title>/);
+  assert.match(graph, /<title>Nov 1 · 184\.0 lb<\/title>/);
+  assert.match(graph, /wa-key wa-weighin">Weigh-in<\/span><span class="wa-key wa-trendline">Trend/);
+  const full = stats("2026-11-15", journal, "month");
+  assert.match(
+    full,
+    /Weight trend change<small>Nov 1 – Nov 15 · 3 weigh-ins<\/small><\/div><strong>\+0\.1 lb/,
+  );
+  assert.match(
+    full,
+    /Weight trend<small>Nov 15 · weighed 185\.0 lb<\/small><\/div><strong>184\.1 lb/,
+  );
+  assert.match(full, /Pace<small>[^<]+<\/small><\/div><strong>−0\.1 lb a week/);
+  delete journal["2026-10-25"];
+  delete journal["2026-11-01"];
+  assert.match(month("2026-11-15", journal), /<h3>Measured weight<\/h3>/);
+});
+
+test("the log is set beside the scale once two weeks between weigh-ins are mostly complete", () => {
+  const journal: Days = {};
+  for (let day = 1; day <= 14; day++)
+    journal["2026-11-" + String(day).padStart(2, "0")] = { intake: 1700, burn: 2200, closed: true };
+  journal["2026-11-01"]!.weight = 184;
+  journal["2026-11-15"] = { weight: 182 };
+  const matching = stats("2026-11-15", journal, "month");
+  assert.match(
+    matching,
+    /Your log predicts<small>Nov 1 – Nov 15 · 14 of 14 days complete<\/small><\/div><strong>≈−2\.0 lb/,
+  );
+  assert.match(
+    matching,
+    /Your log predicts −2\.0 lb and your weight moved −2\.0 lb\. The two match/,
+  );
+  assert.doesNotMatch(matching, /Rough energy equivalent|counted at your average/);
+
+  journal["2026-11-15"] = { weight: 183 };
+  const short = stats("2026-11-15", journal, "month");
+  assert.match(
+    short,
+    /your weight moved −1\.0 lb\. That gap is about 250 kcal a day\. Portions may run larger/,
+  );
+
+  journal["2026-11-15"] = { weight: 181 };
+  delete journal["2026-11-07"]!.intake;
+  delete journal["2026-11-08"]!.burn;
+  const ahead = stats("2026-11-15", journal, "month");
+  assert.match(ahead, /12 of 14 days complete/);
+  assert.match(ahead, /about 250 kcal a day in your favor\. Portions may run smaller/);
+  assert.match(ahead, /with the 2 incomplete days counted at your average/);
+
+  delete journal["2026-11-09"]!.burn;
+  const sparse = stats("2026-11-15", journal, "month");
+  assert.doesNotMatch(sparse, /Your log predicts/);
+  assert.match(sparse, /complete coverage of every finished day/);
 });
 
 test("missing days prevent full-period energy equivalents even with seven complete logs", () => {

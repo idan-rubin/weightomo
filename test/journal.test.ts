@@ -252,6 +252,70 @@ test("the note length limit includes both characters in each restored CRLF", asy
   assert.equal(validDay(updateFeedback(day, over, 0)), false);
 });
 
+test("a weigh-in is read against the trend once three readings sit within four weeks", () => {
+  const days = {
+    "2026-10-25": { weight: 185 },
+    "2026-11-01": { weight: 184 },
+    "2026-11-08": { weight: 183 },
+    "2026-11-15": { weight: 185 },
+  };
+  assert.match(
+    dayView("2026-11-15", days),
+    /<p>185 lb<\/p><small>0\.9 lb above your trend of 184\.1 lb, which is heading down about 0\.1 lb a week\.<\/small>/,
+  );
+  assert.match(
+    dayView("2026-11-08", days),
+    /<small>Right on your trend of 183\.0 lb, which is heading down about 1\.0 lb a week\./,
+  );
+  assert.doesNotMatch(dayView("2026-11-01", days), /your trend/);
+});
+
+test("the goal card projects a date from the trend and marks each pound on the way", () => {
+  const days: Record<string, { weight: number }> = {
+    "2026-10-25": { weight: 185 },
+    "2026-11-01": { weight: 184 },
+    "2026-11-08": { weight: 183 },
+    "2026-11-15": { weight: 182 },
+  };
+  const card = monthlyHighlights("2026-11-15", days, 180);
+  assert.match(card, /Trend 182\.0 lb · latest weigh-in 182 lb · target 180 lb\./);
+  assert.match(card, /value="50"><\/progress>\s*<small>50% of the way from 184 lb to 180 lb/);
+  assert.match(card, /At this pace, about 1\.0 lb a week, you reach 180 lb around Nov 29\./);
+  assert.match(
+    card,
+    /<li class="done"><b>183 lb<\/b><span>Nov 8<\/span><\/li><li class="done"><b>182 lb<\/b><span>Nov 15<\/span><\/li><li><b>181 lb<\/b><span>around Nov 22<\/span><\/li><li><b>180 lb<\/b><span>around Nov 29<\/span><\/li>/,
+  );
+  assert.match(monthlyHighlights("2026-11-15", days, 182), /Your trend reached 182 lb on Nov 15\./);
+
+  days["2026-11-15"] = { weight: 186 };
+  const rising = monthlyHighlights("2026-11-15", days, 180);
+  assert.match(rising, /moving about 0\.\d lb a week the other way right now, so there is no date/);
+  assert.match(rising, /<b>183 lb<\/b><span>Nov 8<\/span><\/li><li><b>182 lb<\/b><span>Not yet/);
+  days["2026-11-08"] = { weight: 185 };
+  assert.doesNotMatch(monthlyHighlights("2026-11-15", days, 180), /goalSteps/);
+
+  const early = monthlyHighlights(
+    "2026-11-15",
+    { "2026-11-08": { weight: 183 }, "2026-11-15": { weight: 182 } },
+    180,
+  );
+  assert.match(early, /182 lb at the latest weigh-in · target 180 lb\./);
+  assert.match(early, /A date for the target needs three weigh-ins across two weeks\./);
+  assert.match(
+    monthlyHighlights("2026-11-15", {}, 180),
+    /Target 180 lb · waiting for a weigh-in\./,
+  );
+
+  const past = monthlyHighlights(
+    "2026-10-31",
+    { "2026-10-04": { weight: 186 }, "2026-10-25": { weight: 185 } },
+    183,
+  );
+  assert.match(past, /The month ended 2\.0 lb from the target\./);
+  assert.match(past, /<b>185 lb<\/b><span>Oct 25<\/span><\/li><li><b>184 lb<\/b><span>Not reached/);
+  assert.doesNotMatch(past, /around/);
+});
+
 test("the Friday card and its drilldown count normalized check-ins and exclude unknown ratings", () => {
   const days = {
     "2026-09-25": { control: 3, outing: true },

@@ -250,16 +250,39 @@
 }
 
 .wa-weight-plot polyline {
-  stroke: var(--mint);
-  stroke-width: 1.8;
-  stroke-dasharray: 3 3;
+  stroke: var(--chart-burn);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   fill: none;
 }
 
 .wa-weight-plot circle {
   stroke: var(--bg);
-  stroke-width: 1.25;
-  fill: var(--mint);
+  stroke-width: 2;
+  fill: var(--dim);
+}
+
+.wa-key.wa-weighin {
+  --series: var(--dim);
+}
+
+.wa-key.wa-weighin::before {
+  border-radius: 50%;
+}
+
+.wa-key.wa-trendline {
+  --series: var(--chart-burn);
+}
+
+.wa-key.wa-trendline::before {
+  width: 1rem;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.wa-weight .wa-chart-legend + .wa-meta {
+  margin-top: 0.45rem;
 }
 
 .wa-readings summary {

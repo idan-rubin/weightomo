@@ -20,7 +20,8 @@ import {
   status,
   weekday,
 } from "../domain/analytics-data.ts";
-import type { JournalRow, Reading } from "../domain/analytics-data.ts";
+import type { JournalRow } from "../domain/analytics-data.ts";
+import { tenths, weightTrend, type TrendPoint } from "../domain/weight-trend.ts";
 import { emptyPeriod } from "./statistics.ts";
 export { stats } from "./statistics.ts";
 
@@ -230,52 +231,65 @@ export function dayTrend(date: string, days: Days): string {
     ${plots}</section>`;
 }
 
-function weightPlot(observations: Reading[], first: Reading, last: Reading): string {
-  const weights = observations.map((item) => item.value);
-  const low = Math.floor(Math.min(...weights) * 2) / 2;
-  const high = Math.max(low + 0.5, Math.ceil(Math.max(...weights) * 2) / 2);
-  const duration = last.row.date.getTime() - first.row.date.getTime();
-  const points = observations.map(({ row, value }) => ({
-    x: (48 + ((row.date.getTime() - first.row.date.getTime()) / duration) * 276).toFixed(2),
-    y: (16 + ((high - value) / (high - low)) * 77).toFixed(2),
-    title: `${shortDate.format(row.date)} · ${value.toFixed(1)} lb`,
-  }));
-  const from = shortDate.format(first.row.date);
-  const to = shortDate.format(last.row.date);
+function weightPlot(points: TrendPoint[], first: TrendPoint, last: TrendPoint): string {
+  const values = points.flatMap((point) => [point.weight, point.trend]);
+  const low = Math.floor(Math.min(...values) * 2) / 2;
+  const high = Math.max(low + 0.5, Math.ceil(Math.max(...values) * 2) / 2);
+  const duration = last.date.getTime() - first.date.getTime();
+  const x = (point: TrendPoint) =>
+    (48 + ((point.date.getTime() - first.date.getTime()) / duration) * 276).toFixed(2);
+  const y = (value: number) => (16 + ((high - value) / (high - low)) * 77).toFixed(2);
+  const from = shortDate.format(first.date);
+  const to = shortDate.format(last.date);
+  const marks = points.map((point) => {
+    const trend = point.smoothed ? ` · trend ${point.trend.toFixed(1)} lb` : "";
+    return `<circle cx="${x(point)}" cy="${y(point.weight)}" r="4"><title>${shortDate.format(point.date)} · ${point.weight.toFixed(1)} lb${trend}</title></circle>`;
+  });
   return `<svg class="wa-weight-plot" viewBox="0 0 340 119" role="img"
-    aria-label="Measured weight from ${from}, ${first.value.toFixed(1)} pounds, to ${to}, ${last.value.toFixed(1)} pounds.">
+    aria-label="Weight trend from ${from}, ${first.trend.toFixed(1)} pounds, to ${to}, ${last.trend.toFixed(1)} pounds, across ${points.length} weigh-ins.">
     <g class="wa-grid"><path d="M48 16H324 M48 93H324"/></g><g class="wa-axis">
     <text x="1" y="20">${high.toFixed(1)}</text><text x="1" y="97">${low.toFixed(1)}</text>
     <text x="48" y="116">${from}</text><text x="324" y="116" text-anchor="end">${to}</text></g>
-    <polyline points="${points.map((p) => p.x + "," + p.y).join(" ")}"/><g class="wa-points">
-    ${points.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="4"><title>${p.title}</title></circle>`).join("")}</g></svg>`;
+    <polyline points="${points.map((point) => x(point) + "," + y(point.trend)).join(" ")}"/><g class="wa-points">
+    ${marks.join("")}</g></svg>`;
 }
 
-function weightChart(rows: JournalRow[]): string {
-  const observations = readings(rows, "weight");
-  const first = observations.at(0);
-  const last = observations.at(-1);
-  const heading = '<div class="ws-heading"><h3>Measured weight</h3><small>lb</small></div>';
+function weightChart(rows: JournalRow[], days: Days): string {
+  const from = rows.at(0)?.key ?? "";
+  const to = rows.at(-1)?.key ?? "";
+  const points = weightTrend(days).filter((point) => point.key >= from && point.key <= to);
+  const first = points.at(0);
+  const last = points.at(-1);
   if (!first || !last) return "";
-  const change = Number((last.value - first.value).toFixed(1));
+  const smoothed = points.some((point) => point.smoothed);
+  const heading = `<div class="ws-heading"><h3>${smoothed ? "Weight trend" : "Measured weight"}</h3><small>lb</small></div>`;
+  const change = tenths(last.trend - first.trend);
   let changeLabel = "First reading";
-  if (observations.length > 1)
+  if (points.length > 1)
     changeLabel =
       change === 0
         ? "No change"
         : `${Math.abs(change).toFixed(1)} lb ${change < 0 ? "down" : "up"}`;
+  const latest = last.smoothed
+    ? `<p class="wa-meta">Latest weigh-in ${last.weight.toFixed(1)} lb · ${shortDate.format(last.date)}</p>`
+    : "";
   const graph =
-    observations.length > 1
-      ? weightPlot(observations, first, last)
-      : `<p class="wa-meta">${shortDate.format(last.row.date)} · A second weigh-in will show the change.</p>`;
-  const links = observations
+    points.length > 1
+      ? weightPlot(points, first, last)
+      : `<p class="wa-meta">${shortDate.format(last.date)} · A second weigh-in will show the change.</p>`;
+  const legend =
+    smoothed && points.length > 1
+      ? `<div class="wa-chart-legend"><span class="wa-key wa-weighin">Weigh-in</span><span class="wa-key wa-trendline">Trend</span></div>
+    <p class="wa-meta">The trend is a four-week fit, so one unusual reading barely moves it.</p>`
+      : "";
+  const links = points
     .map(
-      ({ row, value }) =>
-        `<button class="wa-reading" data-date="${row.key}" type="button"><span>${shortDate.format(row.date)}</span><b>${value.toFixed(1)} lb</b></button>`,
+      ({ key, date, weight }) =>
+        `<button class="wa-reading" data-date="${key}" type="button"><span>${shortDate.format(date)}</span><b>${weight.toFixed(1)} lb</b></button>`,
     )
     .join("");
-  return `<section class="wa-weight">${heading}<div class="wa-weight-head"><strong>${last.value.toFixed(1)} <small>lb</small></strong><span>${changeLabel}</span></div>
-    ${graph}<details class="wa-readings"><summary>${observations.length} dated weigh-in${observations.length === 1 ? "" : "s"}</summary>${links}</details></section>`;
+  return `<section class="wa-weight">${heading}<div class="wa-weight-head"><strong>${last.trend.toFixed(1)} <small>lb</small></strong><span>${changeLabel}</span></div>
+    ${latest}${graph}${legend}<details class="wa-readings"><summary>${points.length} dated weigh-in${points.length === 1 ? "" : "s"}</summary>${links}</details></section>`;
 }
 
 function dayEntryLabel(row: JournalRow): string {
@@ -341,7 +355,7 @@ export function month(date: string, days: Days, insightHtml = ""): string {
     .join("");
   const hasEntries = elapsed.some((row) => row.recorded);
   const summary = hasEntries
-    ? weightChart(elapsed) + overview(elapsed, "Month")
+    ? weightChart(elapsed, days) + overview(elapsed, "Month")
     : emptyPeriod("month");
   const states = new Set(
     elapsed

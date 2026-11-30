@@ -39,7 +39,7 @@ The obvious way to count goes wrong in specific ways. The playbook and the tests
 - Today is not finished. A day joins the averages once its food log is closed and both calorie readings are in.
 - A newer watch reading replaces the older one, even when a total went down.
 - Encouragement is saved in ChatGPT’s actual words, and only when you ask.
-- Scale weight moves with hydration. The journal shows what you measured and labels its own arithmetic as rough.
+- Scale weight moves with hydration. The journal reads a trend through your weigh-ins, so one high reading is not a setback, and labels its own arithmetic as rough.
 
 ## What each reading can tell you
 
@@ -80,12 +80,12 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
   &nbsp;&nbsp;
   <img src="docs/screenshots/fixture-week.webp" width="249" alt="The week view. Daily averages for logged intake, total burn, net deficit and steps, each with the number of days it covers, then one row per recorded day.">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/fixture-month.webp" width="249" alt="The month view. Measured weight across four weigh-ins, daily averages for the month, and progress toward the month’s weight goal.">
+  <img src="docs/screenshots/fixture-month.webp" width="249" alt="The month view. A trend line running through sixteen weigh-ins, with the latest weigh-in named under the trend weight, then daily averages for the month and the start of the month’s weight goal.">
 </p>
 
 - **Day** shows logged intake, watch burn and the balance between them. Below come the note you saved, your activity, a weigh-in, how the day felt and the latest entries. A seven-day chart puts each day’s intake beside its burn, with steps underneath.
 - **Week** gives daily averages and one row per recorded day. Each average says how many days it covers.
-- **Month** adds your measured weight, progress toward the month’s weight goal and a calendar with a dot on each recorded day: deficit, surplus or an entry without a full balance.
+- **Month** adds your weight trend, the month’s weight goal with the date you reach it at your current pace, and a calendar with a dot on each recorded day: deficit, surplus or an entry without a full balance.
 - **Weekly and monthly statistics**, in the menu, go further: energy balance, activity, weight, how the days felt, and patterns such as weekdays against weekends.
 - **The date reel** under the header scrolls from day to day. **Go to date** jumps anywhere.
 - **Correct a meal or note.** In the day log, choose **Add or edit entry** to fix a meal and **Finish food log** when the day is done. Choose **Edit note** on the day’s feedback or under **Saved ChatGPT notes** to correct its wording.
@@ -96,7 +96,9 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 - **You decide when a day is done.** Until you finish the food log, the day reads “based on your log so far” and stays out of the averages.
 - **Only complete days are averaged.** An average uses days with a finished food log and both calorie readings, and says how many days that was. Activity has its own count.
 - **Blank is not zero.** A recorded zero counts as a reading. A missing reading stays blank.
-- **Patterns wait for enough days.** A comparison appears once each side has at least three check-ins. The rough weight equivalent of your balance needs at least seven days, all of them complete.
+- **The weight trend is a four-week fit.** With three or more weigh-ins in four weeks, the journal fits a straight line to them and reads your trend where the line ends. A weigh-in then says how far it sits from the trend. With fewer, you see the measurements alone. A pace and a date for your goal need three weigh-ins across two weeks.
+- **The log is checked against the scale.** When two weigh-ins are at least two weeks apart and four of every five days between them are complete, monthly statistics set the change your log predicts beside the change in your weight, at roughly 3,500 kcal per pound. Incomplete days count at your average.
+- **Patterns wait for enough days.** A comparison appears once each side has at least three check-ins. Without that weigh-in span, the rough weight equivalent of your balance needs at least seven days, all of them complete.
 
 ## It is your record
 

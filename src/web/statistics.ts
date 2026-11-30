@@ -15,6 +15,7 @@ import {
   total,
 } from "../domain/analytics-data.ts";
 import type { EnergyReading, JournalRow, Period } from "../domain/analytics-data.ts";
+import { logCheck, weightTrend, type LogCheck } from "../domain/weight-trend.ts";
 
 export function emptyPeriod(scope: Period): string {
   return `<section class="journal-empty" aria-label="Empty ${scope}"><h3>No entries for this ${scope}</h3>
@@ -187,23 +188,65 @@ function activitySection(rows: JournalRow[]): string {
 
 function signedWeight(change: number): string {
   const rounded = Number(change.toFixed(1));
-  return (rounded > 0 ? "+" : "") + rounded.toFixed(1) + " lb";
+  return (rounded > 0 ? "+" : rounded < 0 ? "−" : "") + Math.abs(rounded).toFixed(1) + " lb";
 }
 
-function weightSection(rows: JournalRow[]): string {
-  const weights = readings(rows, "weight");
-  const first = weights.at(0);
-  const last = weights.at(-1);
+function logCheckLines(check: LogCheck, range: string): string {
+  const gap = Math.round(Math.abs(check.kcalPerDay) / 10) * 10;
+  const moved = `Your log predicts ${signedWeight(check.predicted)} and your weight moved ${signedWeight(check.measured)}.`;
+  let reading =
+    gap < 50
+      ? " The two match, so your estimates are holding up."
+      : ` The two agree to within about ${formatNumber(gap)} kcal a day, so your estimates are holding up.`;
+  if (gap >= 150)
+    reading =
+      check.kcalPerDay > 0
+        ? ` That gap is about ${formatNumber(gap)} kcal a day. Portions may run larger than estimated, or the watch may read high. Water can also hide a loss for a week or two.`
+        : ` That gap is about ${formatNumber(gap)} kcal a day in your favor. Portions may run smaller than estimated, or the watch may read low. Water can also exaggerate a drop.`;
+  const missing = check.days - check.complete;
+  return (
+    line(
+      "Your log predicts",
+      "≈" + signedWeight(check.predicted),
+      `${range} · ${check.complete} of ${check.days} days complete`,
+    ) +
+    `<p class="ws-reading">${moved}${reading}</p>
+    <p class="ws-footnote">Logged balance converted at roughly 3,500 kcal per pound${missing ? `, with the ${missing} incomplete ${missing === 1 ? "day" : "days"} counted at your average` : ""}. Scale weight also fluctuates with hydration.</p>`
+  );
+}
+
+function weightSection(rows: JournalRow[], days: Days): string {
+  const from = rows.at(0)?.key ?? "";
+  const to = rows.at(-1)?.key ?? "";
+  const points = weightTrend(days).filter((point) => point.key >= from && point.key <= to);
+  const first = points.at(0);
+  const last = points.at(-1);
   let detail = "";
   if (first && last) {
+    const range = rangeText(first.date, last.date);
+    const smoothed = points.some((point) => point.smoothed);
     detail =
       first === last
-        ? line("Measured weight", `${last.value.toFixed(1)} lb`, shortDate.format(last.row.date))
+        ? line("Measured weight", `${last.weight.toFixed(1)} lb`, shortDate.format(last.date))
         : line(
-            "Measured weight change",
-            signedWeight(last.value - first.value),
-            `${rangeText(first.row.date, last.row.date)} · ${weights.length} weigh-ins`,
+            smoothed ? "Weight trend change" : "Measured weight change",
+            signedWeight(last.trend - first.trend),
+            `${range} · ${points.length} weigh-ins`,
           );
+    if (last.smoothed)
+      detail += line(
+        "Weight trend",
+        `${last.trend.toFixed(1)} lb`,
+        `${shortDate.format(last.date)} · weighed ${last.weight.toFixed(1)} lb`,
+      );
+    if (last.pace !== null)
+      detail += line(
+        "Pace",
+        `${signedWeight(last.pace * 7)} a week`,
+        "Straight-line fit to the last four weeks of weigh-ins",
+      );
+    const check = logCheck(first, last, days);
+    if (check) return section("Weight", "", detail + logCheckLines(check, range));
   }
   const complete = energyReadings(rows);
   if (complete.length >= 7 && complete.length === rows.filter((row) => row.key < TODAY).length) {
@@ -325,7 +368,7 @@ export function stats(date: string, days: Days, scope: Period = "month"): string
   const sections =
     energySection(rows) +
     activitySection(rows) +
-    weightSection(rows) +
+    weightSection(rows, days) +
     checkinsSection(rows) +
     patternSection(rows);
   const content =
