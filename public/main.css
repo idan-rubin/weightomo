@@ -151,7 +151,7 @@ p {
 
 .wordmark {
   display: block;
-  width: clamp(8.3rem, 30vw, 10.8rem);
+  width: clamp(10.4rem, 37.5vw, 13.5rem);
   max-width: 100%;
   height: auto;
 }
