@@ -1,4 +1,4 @@
-<h1><img src="docs/weightomo-logo.svg" width="360" alt="weightomo"></h1>
+# ![weightomo](public/wordmark.svg)
 
 **Your fitness buddy**
 
