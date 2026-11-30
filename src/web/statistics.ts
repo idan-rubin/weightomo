@@ -18,8 +18,8 @@ import type { EnergyReading, JournalRow, Period } from "../domain/analytics-data
 
 export function emptyPeriod(scope: Period): string {
   return `<section class="journal-empty" aria-label="Empty ${scope}"><h3>No entries for this ${scope}</h3>
-    <p>Record a meal here or bring in entries from your weight-tracking conversation.</p>
-    <div class="entryActions"><button type="button" class="pill primary" data-action="foodEditor">Log a meal</button>
+    <p>Log food here or bring in entries from your weight-tracking conversation.</p>
+    <div class="entryActions"><button type="button" class="pill primary" data-action="foodEditor">Log food</button>
     <button type="button" class="pill" data-action="sync">Bring entries from chat</button></div></section>`;
 }
 

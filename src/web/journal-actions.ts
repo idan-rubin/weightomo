@@ -1,3 +1,4 @@
+import { formatNumber } from "../domain/analytics-data.ts";
 import { calendarDate, formatDate, localDateKey, TODAY, weekRange } from "../domain/calendar.ts";
 import {
   actionButton,
@@ -89,13 +90,11 @@ function editWeight(
 }
 
 function watchReading(day: Day): string {
-  const parts = [
-    day.steps != null ? day.steps.toLocaleString("en-US") + " steps" : "Steps unavailable",
-  ];
-  if (day.minutes != null) parts.push(day.minutes + " exercise min");
+  const parts = [day.steps != null ? formatNumber(day.steps) + " steps" : "Steps unavailable"];
+  if (day.minutes != null) parts.push(formatNumber(day.minutes) + " exercise min");
   const energy =
     day.burn != null
-      ? `<div class="journalItem"><b>${day.burn.toLocaleString("en-US")} kcal</b>
+      ? `<div class="journalItem"><b>${formatNumber(day.burn)} kcal</b>
     <p>Recorded active and resting energy combined.</p></div>`
       : '<p class="empty">No total burn reading for this date.</p>';
   const capture = activityCaptureLabel(day);

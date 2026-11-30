@@ -22,9 +22,9 @@ test("the journal opens on the visitor's local day with access to historical dat
 });
 
 test("a fresh journal has two clear actions and no empty analytics", () => {
-  const empty = dayView(TODAY, {}, "balance", true);
+  const empty = dayView(TODAY, {}, true);
   assert.match(empty, /Start your journal/);
-  assert.match(empty, /class="pill primary" data-action="foodEditor">Log a meal/);
+  assert.match(empty, /class="pill primary" data-action="foodEditor">Log food/);
   assert.match(empty, /data-action="sync">Bring entries from chat/);
   assert.doesNotMatch(
     empty,
@@ -36,51 +36,87 @@ test("a fresh journal has two clear actions and no empty analytics", () => {
 });
 
 test("an empty date window in an established journal does not restart onboarding", () => {
-  const today = dayView(TODAY, {}, "balance", false);
+  const today = dayView(TODAY, {}, false);
   assert.match(today, /No entries for this day/);
   assert.doesNotMatch(today, /Start your journal/);
-  const historical = dayView("2026-11-01", {}, "balance", true);
+  const historical = dayView("2026-11-01", {}, true);
   assert.match(historical, /No entries for this day/);
 });
 
 test("empty dates preserve recorded history within the selected seven days", () => {
   const days = { "2026-11-14": { steps: 0 }, "2026-11-08": { intake: 600 } };
-  const empty = dayView(TODAY, days, "balance");
+  const empty = dayView(TODAY, days);
   assert.match(empty, /No entries for this day/);
-  assert.match(empty, /7-day steps/);
+  assert.match(empty, /<h3>Last 7 days<\/h3><small>Nov 9 – Nov 15/);
+  assert.match(empty, /<h4>Steps<\/h4>/);
   assert.match(empty, /Nov 14, 0 steps/);
-  assert.doesNotMatch(empty, /7-day intake|7-day balance|Scale 0–0|data-series/);
-  assert.doesNotMatch(dayView(TODAY, { "2026-11-08": { steps: 0 } }, "steps"), /wa-trend/);
+  assert.doesNotMatch(empty, /<h4>Intake|<h4>Burn|Scale 0–|data-series/);
+  assert.doesNotMatch(dayView(TODAY, { "2026-11-08": { steps: 0 } }), /wa-trend/);
 });
 
-test("partial days show the available measurements, including zero", () => {
-  const day = dayView(TODAY, { [TODAY]: { burn: 0, steps: 0 } }, "balance");
+test("partial days keep all three energy rows and a way to log food", () => {
+  const day = dayView(TODAY, { [TODAY]: { burn: 0, steps: 0 } });
   assert.match(day, /class="value mint">0</);
   assert.match(day, /<b>0<\/b><small>Steps/);
-  assert.match(day, /data-series="burn" aria-pressed="true"/);
-  assert.match(day, /data-series="steps" aria-pressed="false"/);
+  assert.match(day, /<h4>Burn<\/h4>/);
+  assert.match(day, /<h4>Steps<\/h4>/);
+  assert.match(
+    day,
+    /data-action="foodEditor">\s*<span class="value dim">—<\/span>\s*<span class="label"><b>Logged intake<\/b><small>No food logged yet/,
+  );
+  assert.match(day, /<b>Calorie balance<\/b><small>Waiting for your food log/);
+  assert.match(day, /<h3>Food log<\/h3>/);
+  assert.match(day, /No food entries for this date/);
+  assert.match(day, /class="pill primary" data-action="foodEditor">Log food/);
   assert.doesNotMatch(
     day,
-    /Logged intake|Calorie balance|Recent entries|No entries|data-series="balance"/,
+    /Recent entries|View day log|No entries for this day|<h4>Intake|data-series/,
   );
-  const meal = dayView(TODAY, { [TODAY]: { intake: 0 } }, "steps");
-  assert.match(meal, /Logged intake/);
-  assert.match(meal, /7-day intake/);
-  assert.doesNotMatch(meal, /Watch burn|Calorie balance/);
+  const food = dayView(TODAY, { [TODAY]: { intake: 0 } });
+  assert.match(food, /class="value rose">≈0</);
+  assert.match(food, /<h4>Intake<\/h4>/);
+  assert.match(food, /<b>Watch burn<\/b><small>No watch reading/);
+  assert.match(food, /<b>Calorie balance<\/b><small>Waiting for a watch reading/);
+});
+
+test("a day with entries keeps its day log and offers another entry", () => {
+  const entries = [{ label: "Lunch", kcal: 650, time: "12:30" }];
+  const day = dayView(TODAY, { [TODAY]: { intake: 650, entries } });
+  assert.match(
+    day,
+    /<h3>Recent entries<\/h3><button data-action="entries" class="textbtn">View day log/,
+  );
+  assert.match(day, /class="pill" data-action="foodEditor">Log food/);
+  assert.doesNotMatch(day, /No food entries for this date|<h3>Food log/);
+  const untotaled = dayView(TODAY, { [TODAY]: { burn: 1800, entries } });
+  assert.match(
+    untotaled,
+    /data-action="entries">\s*<span class="value dim">—<\/span>\s*<span class="label"><b>Logged intake<\/b><small>Calories unknown/,
+  );
+});
+
+test("watch readings appear as whole kilocalories, steps and minutes", () => {
+  const reading = { burn: 459.858, steps: 117, minutes: 31.6, km: 5.3127 };
+  const watchOnly = dayView(TODAY, { [TODAY]: reading });
+  assert.match(watchOnly, /class="value mint">460</);
+  assert.match(watchOnly, /<b>117<\/b><small>Steps/);
+  assert.match(watchOnly, /<b>5\.3 km<\/b><small>Distance/);
+  assert.match(watchOnly, /<b>32 min<\/b><small>Exercise/);
+  const withFood = dayView(TODAY, { [TODAY]: { ...reading, intake: 300 } });
+  assert.match(withFood, /class="value rose">≈300</);
+  assert.match(withFood, /class="value mint">≈160</);
+  assert.doesNotMatch(watchOnly + withFood, /459\.858|159\.858|31\.6|5\.3127/);
 });
 
 test("a weigh-in or check-in is visible without empty energy sections", () => {
-  const day = dayView(
-    TODAY,
-    { [TODAY]: { weight: 138.4, outing: false, workout: "Yoga" } },
-    "balance",
-  );
+  const day = dayView(TODAY, { [TODAY]: { weight: 138.4, outing: false, workout: "Yoga" } });
   assert.match(day, /Weigh-in/);
   assert.match(day, /138.4 lb/);
   assert.match(day, /Stayed in/);
   assert.match(day, /Yoga/);
+  assert.match(day, /class="pill primary" data-action="foodEditor">Log food/);
   assert.doesNotMatch(day, /journal-empty|daily-metrics|wa-trend|Recent entries/);
-  const empty = dayView(TODAY, { [TODAY]: { closed: false, activityTimeZone: "UTC" } }, "balance");
+  const empty = dayView(TODAY, { [TODAY]: { closed: false, activityTimeZone: "UTC" } });
   assert.match(empty, /No entries for this day/);
 });
 
@@ -90,9 +126,9 @@ test("capture labels use the watch reporting time zone and appear only with meta
     activityCapturedAt: "2026-11-15T02:55:00Z",
     activityTimeZone: "America/New_York",
   };
-  const face = dayView(TODAY, { [TODAY]: day }, "burn");
+  const face = dayView(TODAY, { [TODAY]: day });
   assert.match(face, /HealthSyncy · captured Nov 14, 2026, 9:55 PM EST/);
-  assert.doesNotMatch(dayView(TODAY, { [TODAY]: { burn: 0 } }, "burn"), /captured|HealthSyncy/);
+  assert.doesNotMatch(dayView(TODAY, { [TODAY]: { burn: 0 } }), /captured|HealthSyncy/);
 });
 
 test("rendered journal data is escaped on both the daily face and saved notes", () => {
@@ -104,7 +140,7 @@ test("rendered journal data is escaped on both the daily face and saved notes", 
       notes: [{ text: "A < B & C", time: "<test>", theme: "<em>Sample</em>" }],
     },
   };
-  const face = dayView(date, days, "balance");
+  const face = dayView(date, days);
   const notes = notesJournal([date], days);
   assert.match(face, /Calorie balance/);
   assert.doesNotMatch(face, /Estimated deficit/);
@@ -127,7 +163,7 @@ test("saved notes open the selected date and note from the daily and monthly vie
     [
       ...html.matchAll(/data-action="editNote" data-note-date="([^"]+)" data-note-index="(\d+)"/g),
     ].map((match) => [match[1], match[2]]);
-  assert.deepEqual(targets(dayView("2026-11-09", days, "balance")), [["2026-11-09", "0"]]);
+  assert.deepEqual(targets(dayView("2026-11-09", days)), [["2026-11-09", "0"]]);
   assert.deepEqual(targets(notesJournal(Object.keys(days), days)), [
     ["2026-11-15", "0"],
     ["2026-11-09", "0"],

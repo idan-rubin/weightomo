@@ -29,18 +29,43 @@ test("recorded zero, partial, missing and future readings stay distinct", () => 
     "2026-11-15": { intake: 50, steps: 200, closed: false },
     "2026-11-16": { intake: 1800, steps: 6000, closed: true, burn: 2200 },
   };
-  for (const metric of ["balance", "steps"] as const) {
-    const plot = dayTrend("2026-11-16", journal, metric);
-    assert.match(plot, /Nov 16, Upcoming/);
-    assert.doesNotMatch(plot, /6,000|NaN|Infinity/);
-  }
-  const steps = dayTrend("2026-11-16", journal, "steps");
-  assert.match(steps, /Nov 14, 0 steps/);
-  assert.match(steps, /Nov 15, 200 steps, partial/);
-  assert.match(steps, /2 of 7 days recorded · 1 partial/);
-  assert.match(dayTrend("2026-11-16", journal), /Nov 14, 0 kcal balance/);
+  const plot = dayTrend("2026-11-16", journal);
+  assert.equal(plot.match(/Nov 16, Upcoming/g)?.length, 2);
+  assert.doesNotMatch(plot, /6,000|1,800|2,200|NaN|Infinity/);
+  assert.match(plot, /Nov 14, 0 steps/);
+  assert.match(plot, /Nov 15, 200 steps, partial/);
+  assert.match(plot, /2 of 7 days recorded · 1 partial/);
+  assert.match(plot, /Nov 14, intake 0 kcal, burn 0 kcal, 0 kcal balance/);
+  assert.match(plot, /Nov 15, intake 50 kcal \(partial\)"/);
   const full = stats("2026-11-16", journal, "week");
   assert.match(full, /There are no elapsed days/);
+});
+
+test("intake and burn share one scale so each day compares directly", () => {
+  const journal: Days = {
+    "2026-11-13": { intake: 2500, burn: 2000, closed: true },
+    "2026-11-14": { intake: 1000, burn: 2000, closed: true, steps: 8000 },
+    "2026-11-15": { burn: 500 },
+  };
+  const plot = dayTrend("2026-11-15", journal);
+  assert.match(plot, /<h4>Intake and burn<\/h4>/);
+  assert.match(plot, /wa-key intake">Intake<\/span><span class="wa-key burn">Burn/);
+  assert.match(plot, /Nov 13, intake 2,500 kcal, burn 2,000 kcal, 500 kcal surplus/);
+  assert.match(
+    plot,
+    />−500<\/span><span class="wa-column-track" aria-hidden="true"><i class="wa-bar intake" style="--height:100%"><\/i><i class="wa-bar burn" style="--height:80%">/,
+  );
+  assert.match(plot, /Nov 14, intake 1,000 kcal, burn 2,000 kcal, 1,000 kcal deficit/);
+  assert.match(plot, />\+1,000<\/span>/);
+  assert.match(plot, /Nov 15, burn 500 kcal \(partial\)"/);
+  assert.match(
+    plot,
+    /<i class="wa-bar intake wa-none"><\/i><i class="wa-bar burn wa-partial" style="--height:20%">/,
+  );
+  assert.match(plot, /2 of 7 days complete · 1 partial · \+&nbsp;deficit, −&nbsp;surplus/);
+  assert.match(plot, /Scale 0–2,500 kcal/);
+  assert.match(plot, /<h4>Steps<\/h4>/);
+  assert.doesNotMatch(plot, /data-series|aria-pressed/);
 });
 
 test("one reading is a single measurement; two equal readings render a flat finite line", () => {
@@ -90,8 +115,9 @@ test("intraday captures stay partial after midnight and after closing today's fo
     "2026-11-14": { ...day, activityCapturedAt: "2026-11-15T02:00:00Z" },
     "2026-11-15": { ...day, activityCapturedAt: "2026-11-15T17:00:00Z" },
   };
-  assert.match(dayTrend("2026-11-15", journal), /1 of 7 days complete/);
-  assert.match(dayTrend("2026-11-15", journal, "burn"), /3 of 7 days recorded · 2 partial/);
+  const plot = dayTrend("2026-11-15", journal);
+  assert.match(plot, /1 of 7 days complete · 2 partial/);
+  assert.match(plot, /3 of 7 days recorded · 2 partial/);
   assert.match(week("2026-11-15", journal), /1 full day/);
 });
 
@@ -114,7 +140,7 @@ test("empty periods offer one import action and retain calendar navigation", () 
   for (const view of [weekly, monthly, statistics]) {
     assert.match(view, /No entries for this (week|month)/);
     assert.equal(view.match(/data-action="sync">Bring entries from chat/g)?.length, 1);
-    assert.equal(view.match(/data-action="foodEditor">Log a meal/g)?.length, 1);
+    assert.equal(view.match(/data-action="foodEditor">Log food/g)?.length, 1);
     assert.doesNotMatch(
       view,
       /Daily averages|Measured weight|Activity|Energy balance|How the days felt|ws-dayrow|ws-legend/,

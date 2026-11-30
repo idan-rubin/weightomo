@@ -71,7 +71,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 
 **From a conversation you already have.** In the journal menu, choose **Bring entries from chat** and copy the request. Paste it into your weight-tracking conversation. ChatGPT saves the meals, estimates and feedback from that conversation, and your watch readings for those dates if HealthSyncy is connected. Refresh the journal to see them. Signing in alone does not import chat history or start a background sync.
 
-**By hand.** In the journal menu, choose **Log a meal**, **Weigh in** or **Check in**.
+**By hand.** In the journal menu, choose **Log food**, **Weigh in** or **Check in**.
 
 ## Reading a day, a week, a month
 
@@ -81,7 +81,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
   <img src="docs/screenshots/fixture-month.webp" width="249" alt="The month view. Measured weight across four weigh-ins, daily averages for the month, and progress toward the month’s weight goal.">
 </p>
 
-- **Day** shows logged intake, watch burn and the balance between them. Below come the note you saved, your activity, a weigh-in, how the day felt and the latest entries. A seven-day chart switches between balance, intake, burn and steps.
+- **Day** shows logged intake, watch burn and the balance between them. Below come the note you saved, your activity, a weigh-in, how the day felt and the latest entries. A seven-day chart puts each day’s intake beside its burn, with steps underneath.
 - **Week** gives daily averages and one row per recorded day. Each average says how many days it covers.
 - **Month** adds your measured weight, progress toward the month’s weight goal and a calendar with a dot on each recorded day: deficit, surplus or an entry without a full balance.
 - **Weekly and monthly statistics**, in the menu, go further: energy balance, activity, weight, how the days felt, and patterns such as weekdays against weekends.
