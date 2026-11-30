@@ -131,6 +131,29 @@ test("time off is named on the day and counted beside the week so far", () => {
   assert.match(dayView("2026-11-11", days), /2 of 3 days complete · 1 time off/);
 });
 
+test("the day keeps its readings in one group and its food log and last seven days in another", () => {
+  const days = {
+    "2026-11-10": {
+      intake: 1800,
+      burn: 2200,
+      closed: true,
+      weight: 181,
+      notes: [{ theme: "Encouragement", time: "09:00", text: "Keep going." }],
+      entries: [{ label: "Lunch", kcal: 600, time: "12:30" }],
+    },
+  };
+  const [main, side] = dayView("2026-11-10", days).split('<div class="daySide">');
+  assert.match(main!, /^<div class="dayMain"><div class="dateHeading">/);
+  assert.match(main!, /daily-metrics[\s\S]*weekline[\s\S]*class="note"[\s\S]*daily-weight/);
+  assert.doesNotMatch(main!, /daily-entries|wa-trend/);
+  assert.match(side!, /^<section class="daily-entries">[\s\S]*<section class="wa-trend">/);
+
+  const blank = dayView("2026-11-15", {}, true);
+  assert.match(blank, /class="dayMain">[\s\S]*Start your journal/);
+  assert.doesNotMatch(blank, /daySide/);
+  assert.match(dayView("2026-11-12", days), /class="daySide"><section class="wa-trend">/);
+});
+
 test("a day with entries keeps its day log and offers another entry", () => {
   const entries = [{ label: "Lunch", kcal: 650, time: "12:30" }];
   const day = dayView(TODAY, { [TODAY]: { intake: 650, entries } });

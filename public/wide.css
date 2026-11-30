@@ -1,0 +1,520 @@
+/*
+ * Wide windows. Below 1000px the journal is one page, as on a phone.
+ * From 1000px the menu docks beside the page as an index.
+ * From 1180px the page opens into two facing pages with a fold between them.
+ * menu.ts asks the first question in the same words.
+ */
+
+@media (min-width: 1000px) {
+  /* Desk, index and page */
+
+  .journal.shell {
+    --edge: 0.75rem;
+    --index: 15.5rem;
+    width: min(100%, 92rem);
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .journal .face {
+    display: grid;
+    grid-template-columns: var(--index) minmax(0, 1fr);
+    min-height: 100dvh;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .journal .face > header {
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 1.6rem;
+    height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    padding: 1.9rem 0.75rem 1.1rem 1.1rem;
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .journal .wordmark {
+    width: 9.2rem;
+    margin-inline-start: 0.55rem;
+  }
+
+  .journal .headerTools,
+  .journal .menuWrap {
+    display: flex;
+    flex: 1;
+    align-items: stretch;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .journal .menuWrap {
+    position: static;
+  }
+
+  .journal .menuButton {
+    display: none;
+  }
+
+  .journal .settingsMenu {
+    position: static;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .journal .settingsMenu .menuGroup + .menuGroup {
+    margin-block-start: 1.15rem;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+
+  .journal .settingsMenu h2 {
+    margin: 0 0.6rem 0.3rem;
+    font-size: 0.78rem;
+    font-weight: 550;
+  }
+
+  .journal .menuGroup:has(#journalHeading) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journal .menuGroup button {
+    min-height: 2.3rem;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.93rem;
+  }
+
+  .journal .accountGroup {
+    padding: 0 0.6rem;
+  }
+
+  .journal .settingsMenu .accountGroup h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .journal .accountGroup [role="status"] {
+    overflow: hidden;
+    color: var(--dim);
+    font-size: 0.84rem;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .journal .accountGroup a:not([hidden]) {
+    grid-row: 1;
+    min-height: 2rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  .journal .settingsMenu .menuGroup.settingsAppearance {
+    margin-block-start: auto;
+    padding-block-start: 1.4rem;
+  }
+
+  .journal .themeControl {
+    padding-inline: 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .journal .page {
+    min-width: 0;
+    min-height: calc(100dvh - 2 * var(--edge));
+    margin: var(--edge) var(--edge) var(--edge) 0;
+    padding: 2.1rem clamp(2rem, 3.4vw, 3.4rem) 3rem;
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    background: var(--bg);
+  }
+
+  /* One page: the phone's column, centered */
+
+  .journal #picker,
+  .journal #content {
+    max-width: 42rem;
+    margin-inline: auto;
+  }
+
+  .journal .dateHeading h2,
+  .journal .periodbar h2 {
+    font-size: 1.75rem;
+    letter-spacing: -0.038em;
+  }
+
+  .journal .metric .value {
+    font-size: 2.75rem;
+  }
+
+  .journal .wa-column-track {
+    height: 7.5rem;
+    gap: 3px;
+  }
+
+  .journal .wa-bar {
+    width: min(1.3rem, 34%);
+    border-radius: 5px 5px 0 0;
+  }
+
+  .journal .wa-column-value,
+  .journal .wa-column-date {
+    font-size: 0.82rem;
+  }
+
+  .journal .journal-empty {
+    max-width: 38rem;
+  }
+
+  dialog {
+    width: min(calc(100% - 3rem), 32rem);
+    padding: 1.6rem;
+    border-radius: 1.35rem;
+  }
+
+  /* Front door: the words on one side, the journal on the other */
+
+  .front.shell {
+    display: grid;
+    align-content: center;
+    width: min(calc(100% - 4rem), 66rem);
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 2rem 0 3rem;
+  }
+
+  .front .face {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .front .face > header {
+    min-height: 0;
+    margin-bottom: 1.6rem;
+    padding: 0 0.4rem;
+    border: 0;
+  }
+
+  .front .public-welcome {
+    --inset: 3.4rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    min-height: min(33rem, calc(100dvh - 11rem));
+    padding: 0;
+    border-radius: 1.75rem;
+  }
+
+  .front .public-welcome > * {
+    grid-column: 1;
+    margin-inline: var(--inset);
+  }
+
+  .front .public-welcome h1 {
+    grid-row: 2;
+    margin-block-start: 0;
+    font-size: clamp(2.5rem, 3.5vw, 3.1rem);
+  }
+
+  .front .public-welcome p {
+    grid-row: 3;
+    margin-top: 1.1rem;
+    font-size: 1.06rem;
+  }
+
+  .front .public-welcome .entryActions {
+    grid-row: 4;
+    margin-top: 1.9rem;
+  }
+
+  .front .public-welcome small {
+    grid-row: 5;
+  }
+
+  .front .journal-welcome-art {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    height: auto;
+    margin: 0;
+    border-bottom: 0;
+    border-inline-start: 1px solid var(--line);
+    background-size: 16px 16px;
+  }
+
+  .front .journal-welcome-art::before,
+  .front .journal-welcome-art::after {
+    zoom: 2.3;
+  }
+}
+
+@media (min-width: 1180px) {
+  /* Two facing pages */
+
+  .journal .page {
+    --gutter: clamp(3rem, 5.2vw, 5.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--gutter);
+    align-content: start;
+  }
+
+  .journal #picker,
+  .journal #content {
+    max-width: none;
+    margin: 0;
+  }
+
+  .journal #content {
+    display: contents;
+  }
+
+  .journal #content > * {
+    grid-column: 1 / -1;
+    align-self: start;
+  }
+
+  .journal #content > .journal-empty {
+    justify-self: center;
+    width: 100%;
+    margin-block-start: 3rem;
+  }
+
+  .journal .ws-view > .journal-empty {
+    margin: 3rem auto 0;
+  }
+
+  .journal #content > .pill {
+    justify-self: start;
+  }
+
+  /* The fold */
+
+  .journal :is(.dayMain, .ws-lead, .ws-days) {
+    position: relative;
+  }
+
+  .journal :is(.dayMain, .ws-lead, .ws-days)::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--gutter) / -2);
+    border-inline-end: 1px solid var(--line);
+  }
+
+  /* Day: what happened on the left, the log and the last week on the right */
+
+  .journal #picker {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .journal #reel {
+    padding-block: 0 0.7rem;
+  }
+
+  .journal #content > .dayMain {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: stretch;
+  }
+
+  .journal #content > .daySide {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .journal .dateHeading {
+    min-height: 4.35rem;
+    padding-bottom: 0.7rem;
+  }
+
+  .journal .page:not(:has(.daySide)) :is(#picker, #content > .dayMain) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: center;
+    width: min(100%, 42rem);
+  }
+
+  .journal .page:not(:has(.daySide)) #picker {
+    border-bottom: 0;
+  }
+
+  .journal .page:not(:has(.daySide)) .dayMain::after {
+    content: none;
+  }
+
+  .journal .daySide > :first-child .subHeader {
+    margin-top: 1.1rem;
+  }
+
+  .journal .daySide .wa-trend:first-child {
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .journal .daySide .wa-trend {
+    margin-top: 1.6rem;
+    border-bottom: 0;
+  }
+
+  .journal .daySide .entryActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Week: the averages across both pages, then the days beside the review */
+
+  .journal .periodbar {
+    margin-bottom: 0.6rem;
+  }
+
+  .journal .ws-week {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .journal .ws-week > * {
+    grid-column: 1 / -1;
+  }
+
+  .journal .ws-week .wa-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.9rem;
+  }
+
+  .journal .wa-tile {
+    padding: 1.05rem 1.15rem 1.1rem;
+    border-radius: 0.95rem;
+  }
+
+  .journal .wa-tile dd {
+    font-size: 2.1rem;
+  }
+
+  .journal .ws-week > .ws-days {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .journal .ws-week > :is(.reviewNote, .weekReview) {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 0.4rem;
+  }
+
+  .journal .ws-days .ws-heading {
+    margin-top: 0.4rem;
+  }
+
+  .journal .ws-dayrow {
+    grid-template-columns: 5rem minmax(2.5rem, 1fr) 9.5rem;
+    min-height: 3.1rem;
+    font-size: 0.96rem;
+  }
+
+  .journal .ws-rowvalue {
+    font-size: 0.86rem;
+  }
+
+  /* Month: the trend and the averages on the left, the goal and the calendar on the right */
+
+  .journal .ws-month {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .journal .ws-month > .ws-lead {
+    grid-column: 1;
+    align-self: stretch;
+  }
+
+  .journal .ws-month > .ws-rest {
+    grid-column: 2;
+  }
+
+  .journal .ws-lead .wa-weight {
+    padding-top: 0.4rem;
+  }
+
+  .journal .ws-lead .wa-weight-plot {
+    max-height: none;
+  }
+
+  .journal .ws-lead .wa-tiles {
+    margin-bottom: 0;
+  }
+
+  .journal .ws-rest > :first-child {
+    margin-top: 0.4rem;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .journal .ws-rest > .ws-heading:first-child {
+    margin-top: 0.4rem;
+  }
+
+  .journal .ws-calday {
+    min-height: 3.2rem;
+    font-size: 0.96rem;
+  }
+
+  /* Statistics: the sections flow down one page and onto the next */
+
+  .journal .ws-statview {
+    columns: 2;
+    column-gap: var(--gutter);
+    column-rule: 1px solid var(--line);
+  }
+
+  .journal .ws-statview > :is(h2, .ws-period, .journal-empty) {
+    column-span: all;
+  }
+
+  .journal .ws-statview .ws-section {
+    break-inside: avoid;
+  }
+
+  .journal #content > .goalCard {
+    grid-column: 1;
+  }
+
+  .journal #content > .insightCard {
+    grid-column: 2;
+  }
+}
