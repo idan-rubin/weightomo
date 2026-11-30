@@ -4,9 +4,10 @@ import { mock, test } from "node:test";
 mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 15, 12) });
 const { localDateKey, START, TODAY, END, shiftDate, shiftMonth, weekRange } =
   await import("../src/domain/calendar.ts");
-const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal } =
+const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal, weekReview } =
   await import("../src/web/journal-view.ts");
-const { editNoteText, updateFeedback } = await import("../src/web/journal-actions.ts");
+const { editNoteText, reviewRequest, updateFeedback } =
+  await import("../src/web/journal-actions.ts");
 
 test("period navigation respects calendar months and weeks across daylight saving", () => {
   assert.deepEqual(weekRange("2026-11-01"), ["2026-10-26", "2026-11-01"]);
@@ -77,6 +78,57 @@ test("partial days keep all three energy rows and a way to log food", () => {
   assert.match(food, /<h4>Intake<\/h4>/);
   assert.match(food, /<b>Watch burn<\/b><small>No watch reading/);
   assert.match(food, /<b>Calorie balance<\/b><small>Waiting for a watch reading/);
+});
+
+test("a portion range shows beside the intake and carries through to the balance", () => {
+  const ranged = { intake: 1450, intakeLow: 1300, intakeHigh: 1650, burn: 1760 };
+  const day = dayView(TODAY, { [TODAY]: ranged });
+  assert.match(day, /Food &amp; drinks · range 1,300–1,650/);
+  assert.match(day, /Estimated deficit<\/b><small>Range 110–460 · log so far/);
+  const crossing = dayView(TODAY, { [TODAY]: { ...ranged, burn: 1500, closed: true } });
+  assert.match(crossing, /Estimated deficit<\/b><small>Range 150 surplus to 200 deficit/);
+  const unsupported = dayView(TODAY, { [TODAY]: { ...ranged, intakeLow: 1500 } });
+  assert.match(unsupported, /Food &amp; drinks · estimated/);
+  assert.match(unsupported, /Based on your log so far/);
+});
+
+test("the day sets its balance beside the week so far, counting complete days only", () => {
+  const days = {
+    "2026-11-09": { intake: 1800, burn: 2200, closed: true },
+    "2026-11-10": { intake: 2600, burn: 2300, closed: true },
+    "2026-11-12": { intake: 2000, burn: 2100 },
+    [TODAY]: { intake: 500, burn: 900 },
+  };
+  assert.match(
+    dayView(TODAY, days),
+    /data-tab="week"><span>Week so far<small>2 of 7 days complete<\/small><\/span><b>≈100 kcal deficit/,
+  );
+  assert.match(
+    dayView("2026-11-10", days),
+    /2 of 2 days complete<\/small><\/span><b>≈100 kcal deficit/,
+  );
+  assert.match(
+    dayView("2026-11-09", days),
+    /1 of 1 day complete<\/small><\/span><b>≈400 kcal deficit/,
+  );
+  assert.doesNotMatch(dayView(TODAY, { [TODAY]: { intake: 500, burn: 900 } }), /Week so far/);
+  assert.doesNotMatch(dayView(TODAY, { ...days, [TODAY]: { weight: 180 } }), /Week so far/);
+});
+
+test("time off is named on the day and counted beside the week so far", () => {
+  const days = {
+    "2026-11-09": { intake: 1800, burn: 2200, closed: true },
+    "2026-11-10": { timeOff: "<Sick>" },
+    "2026-11-11": { intake: 2000, burn: 2100, closed: true, mood: "Good" },
+  };
+  const off = dayView("2026-11-10", days);
+  assert.match(off, /class="dayStatus" data-action="checkin">Time off · &lt;Sick&gt;</);
+  assert.doesNotMatch(off, /No entries for this day|<Sick>/);
+  const watchOnly = dayView("2026-11-10", { "2026-11-10": { timeOff: "Sick", burn: 2000 } });
+  assert.match(watchOnly, /Logged intake<\/b><small>Time off/);
+  assert.match(watchOnly, /Calorie balance<\/b><small>Time off/);
+  assert.doesNotMatch(watchOnly, /No food logged yet|Waiting for/);
+  assert.match(dayView("2026-11-11", days), /2 of 3 days complete · 1 time off/);
 });
 
 test("a day with entries keeps its day log and offers another entry", () => {
@@ -250,6 +302,99 @@ test("the note length limit includes both characters in each restored CRLF", asy
   assert.equal(within.length, maxNoteLength);
   assert.equal(validDay(updateFeedback(day, within, 0)), true);
   assert.equal(validDay(updateFeedback(day, over, 0)), false);
+});
+
+test("a weigh-in is read against the trend once three readings sit within four weeks", () => {
+  const days = {
+    "2026-10-25": { weight: 185 },
+    "2026-11-01": { weight: 184 },
+    "2026-11-08": { weight: 183 },
+    "2026-11-15": { weight: 185 },
+  };
+  assert.match(
+    dayView("2026-11-15", days),
+    /<p>185 lb<\/p><small>0\.9 lb above your trend of 184\.1 lb, which is heading down about 0\.1 lb a week\.<\/small>/,
+  );
+  assert.match(
+    dayView("2026-11-08", days),
+    /<small>Right on your trend of 183\.0 lb, which is heading down about 1\.0 lb a week\./,
+  );
+  assert.doesNotMatch(dayView("2026-11-01", days), /your trend/);
+});
+
+test("the goal card projects a date from the trend and marks each pound on the way", () => {
+  const days: Record<string, { weight: number }> = {
+    "2026-10-25": { weight: 185 },
+    "2026-11-01": { weight: 184 },
+    "2026-11-08": { weight: 183 },
+    "2026-11-15": { weight: 182 },
+  };
+  const card = monthlyHighlights("2026-11-15", days, 180);
+  assert.match(card, /Trend 182\.0 lb · latest weigh-in 182 lb · target 180 lb\./);
+  assert.match(card, /value="50"><\/progress>\s*<small>50% of the way from 184 lb to 180 lb/);
+  assert.match(card, /At this pace, about 1\.0 lb a week, you reach 180 lb around Nov 29\./);
+  assert.match(
+    card,
+    /<li class="done"><b>183 lb<\/b><span>Nov 8<\/span><\/li><li class="done"><b>182 lb<\/b><span>Nov 15<\/span><\/li><li><b>181 lb<\/b><span>around Nov 22<\/span><\/li><li><b>180 lb<\/b><span>around Nov 29<\/span><\/li>/,
+  );
+  assert.match(monthlyHighlights("2026-11-15", days, 182), /Your trend reached 182 lb on Nov 15\./);
+
+  days["2026-11-15"] = { weight: 186 };
+  const rising = monthlyHighlights("2026-11-15", days, 180);
+  assert.match(rising, /moving about 0\.\d lb a week the other way right now, so there is no date/);
+  assert.match(rising, /<b>183 lb<\/b><span>Nov 8<\/span><\/li><li><b>182 lb<\/b><span>Not yet/);
+  days["2026-11-08"] = { weight: 185 };
+  assert.doesNotMatch(monthlyHighlights("2026-11-15", days, 180), /goalSteps/);
+
+  const early = monthlyHighlights(
+    "2026-11-15",
+    { "2026-11-08": { weight: 183 }, "2026-11-15": { weight: 182 } },
+    180,
+  );
+  assert.match(early, /182 lb at the latest weigh-in · target 180 lb\./);
+  assert.match(early, /A date for the target needs three weigh-ins across two weeks\./);
+  assert.match(
+    monthlyHighlights("2026-11-15", {}, 180),
+    /Target 180 lb · waiting for a weigh-in\./,
+  );
+
+  const past = monthlyHighlights(
+    "2026-10-31",
+    { "2026-10-04": { weight: 186 }, "2026-10-25": { weight: 185 } },
+    183,
+  );
+  assert.match(past, /The month ended 2\.0 lb from the target\./);
+  assert.match(past, /<b>185 lb<\/b><span>Oct 25<\/span><\/li><li><b>184 lb<\/b><span>Not reached/);
+  assert.doesNotMatch(past, /around/);
+});
+
+test("a weekly review is requested for the selected week and shown once ChatGPT saves it", () => {
+  const request = reviewRequest("2026-11-11");
+  assert.match(request, /Review my week of 2026-11-09 through 2026-11-15 /);
+  assert.match(request, /as a note on 2026-11-15 with the theme "Weekly review"\./);
+  assert.match(reviewRequest("2026-11-05"), /2026-11-02 through 2026-11-08 .* note on 2026-11-08 /);
+
+  const invitation = weekReview("2026-11-11", { "2026-11-10": { notes: [] } });
+  assert.match(invitation, /data-action="review">Ask for a weekly review/);
+
+  const days = {
+    "2026-11-08": { notes: [{ theme: "Weekly review", time: "20:00", text: "Last week." }] },
+    "2026-11-13": {
+      notes: [
+        { theme: "Encouragement", time: "09:00", text: "Keep going." },
+        {
+          theme: " weekly review ",
+          time: "21:00",
+          text: "Three steady days <and> one hard Friday.",
+        },
+      ],
+    },
+  };
+  const review = weekReview("2026-11-11", days);
+  assert.match(review, /Your week, from ChatGPT/);
+  assert.match(review, /<p>Three steady days &lt;and&gt; one hard Friday\.<\/p>/);
+  assert.match(review, /data-note-date="2026-11-13" data-note-index="1">Edit note/);
+  assert.doesNotMatch(review, /Last week|Ask for a weekly review/);
 });
 
 test("the Friday card and its drilldown count normalized check-ins and exclude unknown ratings", () => {

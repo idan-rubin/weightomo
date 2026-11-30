@@ -143,6 +143,53 @@
   visibility: hidden;
 }
 
+.wa-bar {
+  position: relative;
+}
+
+.wa-range,
+.wa-range::before,
+.wa-range::after {
+  position: absolute;
+  border-radius: 1px;
+  background: var(--fg);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+
+.wa-range {
+  left: calc(50% - 1px);
+  bottom: var(--from);
+  width: 2px;
+  height: var(--span);
+  min-height: 2px;
+}
+
+.wa-range::before,
+.wa-range::after {
+  content: "";
+  left: -2px;
+  width: 6px;
+  height: 2px;
+}
+
+.wa-range::before {
+  top: 0;
+}
+
+.wa-range::after {
+  bottom: 0;
+}
+
+.wa-key.wa-rangekey::before {
+  width: 6px;
+  height: 0.7rem;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--fg), var(--fg)) center / 2px 100% no-repeat,
+    linear-gradient(var(--fg), var(--fg)) top / 100% 2px no-repeat,
+    linear-gradient(var(--fg), var(--fg)) bottom / 100% 2px no-repeat;
+}
+
 .wa-bar.wa-partial,
 .wa-key.wa-partial::before {
   background: repeating-linear-gradient(-45deg, transparent 0 2px, currentColor 2px 4px);
@@ -250,16 +297,39 @@
 }
 
 .wa-weight-plot polyline {
-  stroke: var(--mint);
-  stroke-width: 1.8;
-  stroke-dasharray: 3 3;
+  stroke: var(--chart-burn);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   fill: none;
 }
 
 .wa-weight-plot circle {
   stroke: var(--bg);
-  stroke-width: 1.25;
-  fill: var(--mint);
+  stroke-width: 2;
+  fill: var(--dim);
+}
+
+.wa-key.wa-weighin {
+  --series: var(--dim);
+}
+
+.wa-key.wa-weighin::before {
+  border-radius: 50%;
+}
+
+.wa-key.wa-trendline {
+  --series: var(--chart-burn);
+}
+
+.wa-key.wa-trendline::before {
+  width: 1rem;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.wa-weight .wa-chart-legend + .wa-meta {
+  margin-top: 0.45rem;
 }
 
 .wa-readings summary {

@@ -13,7 +13,7 @@ import {
 import { createDateReel } from "./date-reel.ts";
 import { month, stats, week } from "./insights.ts";
 import { handleJournalAction, type JournalContext } from "./journal-actions.ts";
-import { dayView, monthlyHighlights } from "./journal-view.ts";
+import { dayView, monthlyHighlights, weekReview } from "./journal-view.ts";
 import { escapeText } from "../domain/model.ts";
 import { accountActionPath } from "./account.ts";
 import { loadJournal, saveJournal, JournalRequestError } from "./journal-api.ts";
@@ -146,7 +146,7 @@ function initJournal(): void {
       ? stats(date, days, scope) + highlights
       : scope === "month"
         ? month(date, days, highlights)
-        : week(date, days);
+        : week(date, days, weekReview(date, days));
     content.innerHTML = dateControls(date, scope) + viewContent;
   }
 

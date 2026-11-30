@@ -74,6 +74,13 @@ export function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+export function intakeRange(day: Day): { low: number; high: number } | null {
+  const { intake, intakeLow, intakeHigh } = day;
+  if (!isFiniteNumber(intake) || !isFiniteNumber(intakeLow) || !isFiniteNumber(intakeHigh))
+    return null;
+  return intakeLow <= intake && intake <= intakeHigh ? { low: intakeLow, high: intakeHigh } : null;
+}
+
 export function energyReading(row: JournalRow): EnergyReading | null {
   const { closed, burn, intake } = row.day;
   if (!isFinishedDay(row) || !closed || !isFiniteNumber(burn) || !isFiniteNumber(intake))
@@ -108,8 +115,13 @@ export function isFinishedDay(row: JournalRow): boolean {
   return captureDay > row.key;
 }
 
+export function timeOff(day: Day): string | null {
+  return day.timeOff?.trim() || null;
+}
+
 export function status(row: JournalRow): string {
   if (row.key > TODAY) return "Upcoming";
+  if (timeOff(row.day)) return "Time off";
   if (!row.recorded) return "No entry";
   if (row.key === TODAY) return "In progress";
   if (!isFiniteNumber(row.day.burn)) return "Burn missing";

@@ -37,6 +37,7 @@ export interface Day {
   mood?: string | null;
   energy?: string | null;
   outing?: boolean | null;
+  timeOff?: string | null;
   entries?: Entry[];
   notes?: Note[];
 }
@@ -72,6 +73,7 @@ export function hasDayRecords(day: Day | undefined): boolean {
       normalizeControl(day.control) ||
       day.mood?.trim() ||
       day.energy?.trim() ||
+      day.timeOff?.trim() ||
       day.entries?.length ||
       day.notes?.length,
     )

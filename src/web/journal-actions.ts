@@ -6,6 +6,7 @@ import {
   entryList,
   fridayEvidence,
   notesJournal,
+  reviewTheme,
 } from "./journal-view.ts";
 import { openMealEditor } from "./meal-editor.ts";
 import {
@@ -61,6 +62,12 @@ function editCheckIn(day: Day, date: string, sheet: JournalSheet, save: (day: Da
     selectInput("mood", "Mood", ["Low", "Okay", "Good"], day.mood),
     selectInput("energy", "Energy", ["Low", "Steady", "High"], day.energy),
     selectInput("outing", "Evening plan", ["Solo outing", "Evening at home"], outing),
+    selectInput(
+      "timeOff",
+      "Time off",
+      ["Sick", "Injured", "Travelling", "Holiday", "Rest day"],
+      day.timeOff,
+    ),
   ].join("");
   editForm(sheet, "Check-in · " + date, fields, "Save", (values) => {
     const evening = fieldValue(values, "outing");
@@ -70,6 +77,7 @@ function editCheckIn(day: Day, date: string, sheet: JournalSheet, save: (day: Da
       mood: fieldValue(values, "mood"),
       energy: fieldValue(values, "energy"),
       outing: evening === null ? null : evening === "Solo outing",
+      timeOff: fieldValue(values, "timeOff"),
     });
   });
 }
@@ -115,6 +123,27 @@ export interface JournalContext {
   saveGoal(month: string, pounds: number): void;
 }
 
+function copyRequest(sheet: JournalSheet, title: string, intro: string, prompt: string) {
+  sheet.open(
+    title,
+    `<p>${intro}</p>
+    <label class="rows">Request<textarea id="chat-request" rows="7" readonly>${escapeText(prompt)}</textarea></label>
+    <button class="pill" id="copy-request" type="button">Copy request</button>`,
+  );
+  const button = requiredElement("copy-request", HTMLButtonElement);
+  const field = requiredElement("chat-request", HTMLTextAreaElement);
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      button.textContent = "Copied";
+    } catch {
+      field.focus();
+      field.select();
+      sheet.showError("Select Copy to copy the highlighted request.");
+    }
+  });
+}
+
 function openSync(sheet: JournalSheet, date: string, period: JournalContext["period"]) {
   let first = date;
   let last = date;
@@ -127,25 +156,18 @@ function openSync(sheet: JournalSheet, date: string, period: JournalContext["per
   }
   if (last > TODAY) last = TODAY;
   const dates = first === last ? first : first + " through " + last;
-  const prompt = `Sync my weightomo journal for ${dates}. Use get_journal to read the existing entries. Use HealthSyncy for activity when available. Use update_journal_day to add or correct only records from this conversation and those activity readings. Preserve unrelated entries. Save feedback you actually gave me. Leave missing values blank. Tell me which dates you updated.`;
-  sheet.open(
+  copyRequest(
+    sheet,
     "Sync from ChatGPT",
-    `<p>Paste this request into your weight-tracking conversation with weightomo connected. After ChatGPT confirms the update, refresh your journal.</p>
-    <label class="rows">Request<textarea id="sync-request" rows="7" readonly>${escapeText(prompt)}</textarea></label>
-    <button class="pill" id="copy-request" type="button">Copy request</button>`,
+    "Paste this request into your weight-tracking conversation with weightomo connected. After ChatGPT confirms the update, refresh your journal.",
+    `Sync my weightomo journal for ${dates}. Use get_journal to read the existing entries. Use HealthSyncy for activity when available. Use update_journal_day to add or correct only records from this conversation and those activity readings. Preserve unrelated entries. Save feedback you actually gave me. Leave missing values blank. Tell me which dates you updated.`,
   );
-  const button = requiredElement("copy-request", HTMLButtonElement);
-  const field = requiredElement("sync-request", HTMLTextAreaElement);
-  button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      button.textContent = "Copied";
-    } catch {
-      field.focus();
-      field.select();
-      sheet.showError("Select Copy to copy the highlighted request.");
-    }
-  });
+}
+
+export function reviewRequest(date: string): string {
+  const [first, sunday] = weekRange(date);
+  const last = sunday > TODAY ? TODAY : sunday;
+  return `Review my week of ${first} through ${last} in my weightomo journal. Use get_journal to read that week and the three weeks before it. Tell me, the way a friend would, what went well, what was hard and one thing to try next week. Draw on my check-ins and saved notes, and name the days with missing readings instead of guessing. Then save your review in your own words with update_journal_day as a note on ${last} with the theme "${reviewTheme}".`;
 }
 
 // A textarea exposes every line ending as LF. Track each edit so inserting a line
@@ -233,6 +255,14 @@ export function handleJournalAction(
   switch (action) {
     case "sync":
       openSync(sheet, date, context.period);
+      return;
+    case "review":
+      copyRequest(
+        sheet,
+        "Weekly review",
+        "Paste this request into your weight-tracking conversation with weightomo connected. ChatGPT saves its review to this week. Refresh your journal to see it.",
+        reviewRequest(date),
+      );
       return;
     case "foodEditor":
       openMealEditor({ day, date, onSave: save, open: sheet.open });

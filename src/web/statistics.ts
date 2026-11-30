@@ -6,7 +6,7 @@ import {
   direction,
   energyReadings,
   formatNumber,
-  isFiniteNumber,
+  intakeRange,
   isFinishedDay,
   journalRows,
   rangeText,
@@ -15,6 +15,7 @@ import {
   total,
 } from "../domain/analytics-data.ts";
 import type { EnergyReading, JournalRow, Period } from "../domain/analytics-data.ts";
+import { logCheck, weightTrend, type LogCheck } from "../domain/weight-trend.ts";
 
 export function emptyPeriod(scope: Period): string {
   return `<section class="journal-empty" aria-label="Empty ${scope}"><h3>No entries for this ${scope}</h3>
@@ -33,16 +34,9 @@ function section(title: string, description: string, content: string): string {
 
 function balanceInterval(balances: EnergyReading[]): string {
   const ranges: Array<{ low: number; high: number }> = [];
-  for (const { row, intake, burn } of balances) {
-    const { intakeLow, intakeHigh } = row.day;
-    if (
-      isFiniteNumber(intakeLow) &&
-      isFiniteNumber(intakeHigh) &&
-      intakeLow <= intake &&
-      intake <= intakeHigh
-    ) {
-      ranges.push({ low: burn - intakeHigh, high: burn - intakeLow });
-    }
+  for (const { row, burn } of balances) {
+    const range = intakeRange(row.day);
+    if (range) ranges.push({ low: burn - range.high, high: burn - range.low });
   }
   if (ranges.length < 2) return "";
   const low = total(ranges, (r) => r.low);
@@ -187,23 +181,65 @@ function activitySection(rows: JournalRow[]): string {
 
 function signedWeight(change: number): string {
   const rounded = Number(change.toFixed(1));
-  return (rounded > 0 ? "+" : "") + rounded.toFixed(1) + " lb";
+  return (rounded > 0 ? "+" : rounded < 0 ? "−" : "") + Math.abs(rounded).toFixed(1) + " lb";
 }
 
-function weightSection(rows: JournalRow[]): string {
-  const weights = readings(rows, "weight");
-  const first = weights.at(0);
-  const last = weights.at(-1);
+function logCheckLines(check: LogCheck, range: string): string {
+  const gap = Math.round(Math.abs(check.kcalPerDay) / 10) * 10;
+  const moved = `Your log predicts ${signedWeight(check.predicted)} and your weight moved ${signedWeight(check.measured)}.`;
+  let reading =
+    gap < 50
+      ? " The two match, so your estimates are holding up."
+      : ` The two agree to within about ${formatNumber(gap)} kcal a day, so your estimates are holding up.`;
+  if (gap >= 150)
+    reading =
+      check.kcalPerDay > 0
+        ? ` That gap is about ${formatNumber(gap)} kcal a day. Portions may run larger than estimated, or the watch may read high. Water can also hide a loss for a week or two.`
+        : ` That gap is about ${formatNumber(gap)} kcal a day in your favor. Portions may run smaller than estimated, or the watch may read low. Water can also exaggerate a drop.`;
+  const missing = check.days - check.complete;
+  return (
+    line(
+      "Your log predicts",
+      "≈" + signedWeight(check.predicted),
+      `${range} · ${check.complete} of ${check.days} days complete`,
+    ) +
+    `<p class="ws-reading">${moved}${reading}</p>
+    <p class="ws-footnote">Logged balance converted at roughly 3,500 kcal per pound${missing ? `, with the ${missing} incomplete ${missing === 1 ? "day" : "days"} counted at your average` : ""}. Scale weight also fluctuates with hydration.</p>`
+  );
+}
+
+function weightSection(rows: JournalRow[], days: Days): string {
+  const from = rows.at(0)?.key ?? "";
+  const to = rows.at(-1)?.key ?? "";
+  const points = weightTrend(days).filter((point) => point.key >= from && point.key <= to);
+  const first = points.at(0);
+  const last = points.at(-1);
   let detail = "";
   if (first && last) {
+    const range = rangeText(first.date, last.date);
+    const smoothed = points.some((point) => point.smoothed);
     detail =
       first === last
-        ? line("Measured weight", `${last.value.toFixed(1)} lb`, shortDate.format(last.row.date))
+        ? line("Measured weight", `${last.weight.toFixed(1)} lb`, shortDate.format(last.date))
         : line(
-            "Measured weight change",
-            signedWeight(last.value - first.value),
-            `${rangeText(first.row.date, last.row.date)} · ${weights.length} weigh-ins`,
+            smoothed ? "Weight trend change" : "Measured weight change",
+            signedWeight(last.trend - first.trend),
+            `${range} · ${points.length} weigh-ins`,
           );
+    if (last.smoothed)
+      detail += line(
+        "Weight trend",
+        `${last.trend.toFixed(1)} lb`,
+        `${shortDate.format(last.date)} · weighed ${last.weight.toFixed(1)} lb`,
+      );
+    if (last.pace !== null)
+      detail += line(
+        "Pace",
+        `${signedWeight(last.pace * 7)} a week`,
+        "Straight-line fit to the last four weeks of weigh-ins",
+      );
+    const check = logCheck(first, last, days);
+    if (check) return section("Weight", "", detail + logCheckLines(check, range));
   }
   const complete = energyReadings(rows);
   if (complete.length >= 7 && complete.length === rows.filter((row) => row.key < TODAY).length) {
@@ -223,9 +259,14 @@ function weightSection(rows: JournalRow[]): string {
 }
 
 function checkinsSection(rows: JournalRow[]): string {
-  const fields = { control: "Eating control", mood: "Mood", energy: "Energy" } as const;
+  const fields = {
+    control: "Eating control",
+    mood: "Mood",
+    energy: "Energy",
+    timeOff: "Time off",
+  } as const;
   const items: string[] = [];
-  for (const field of ["control", "mood", "energy"] as const) {
+  for (const field of ["control", "mood", "energy", "timeOff"] as const) {
     const counts = new Map<string, number>();
     let submitted = 0;
     for (const row of rows) {
@@ -242,7 +283,9 @@ function checkinsSection(rows: JournalRow[]): string {
         line(
           fields[field],
           Array.from(counts, ([name, n]) => name + " " + n).join(" · "),
-          submitted + " self-ratings",
+          field === "timeOff"
+            ? submitted + (submitted === 1 ? " day" : " days")
+            : submitted + " self-ratings",
         ),
       );
   }
@@ -277,20 +320,58 @@ function compareRatings(
   );
 }
 
+function compareBalance(
+  rows: JournalRow[],
+  groupNames: string,
+  groupFor: (row: JournalRow) => ComparisonGroup,
+): string {
+  const groups: [number[], number[]] = [[], []];
+  for (const { row, gap } of energyReadings(rows)) {
+    const index = groupFor(row);
+    if (index !== null) groups[index].push(gap);
+  }
+  if (groups.some((gaps) => gaps.length < 3)) return "";
+  const averages = groups.map((gaps) => {
+    const average = Math.round(total(gaps, (gap) => gap) / gaps.length);
+    return average ? `${formatNumber(Math.abs(average))}\u00a0${direction(average)}` : "even";
+  });
+  return line(
+    "Average daily balance",
+    averages.join(" · "),
+    `${groupNames} · ${groups[0].length} and ${groups[1].length} complete days`,
+  );
+}
+
 function patternSection(rows: JournalRow[]): string {
-  const friday = compareRatings(rows, "Friday · Mon–Thu", ({ date }) => {
-    const day = date.getUTCDay();
-    return day === 5 ? 0 : day >= 1 && day <= 4 ? 1 : null;
-  });
-  const weekend = compareRatings(rows, "Sat–Sun · Mon–Thu", ({ date }) => {
-    const day = date.getUTCDay();
-    return day === 0 || day === 6 ? 0 : day < 5 ? 1 : null;
-  });
-  const outings = compareRatings(rows, "Evenings out · Stayed in", (row) => {
-    const outing = row.day.outing;
-    return typeof outing === "boolean" ? (outing ? 0 : 1) : null;
-  });
-  const groups = friday + weekend + outings;
+  const comparisons: [string, (row: JournalRow) => ComparisonGroup][] = [
+    [
+      "Friday · Mon–Thu",
+      ({ date }) => {
+        const day = date.getUTCDay();
+        return day === 5 ? 0 : day >= 1 && day <= 4 ? 1 : null;
+      },
+    ],
+    [
+      "Sat–Sun · Mon–Thu",
+      ({ date }) => {
+        const day = date.getUTCDay();
+        return day === 0 || day === 6 ? 0 : day < 5 ? 1 : null;
+      },
+    ],
+    [
+      "Evenings out · Stayed in",
+      (row) => {
+        const outing = row.day.outing;
+        return typeof outing === "boolean" ? (outing ? 0 : 1) : null;
+      },
+    ],
+  ];
+  const groups = comparisons
+    .map(
+      ([names, groupFor]) =>
+        compareBalance(rows, names, groupFor) + compareRatings(rows, names, groupFor),
+    )
+    .join("");
   const logs = rows.flatMap(({ day }) => {
     const entries = day.entries;
     if (!day.closed || !entries?.length || !entries.every((e) => typeof e.late === "boolean"))
@@ -307,7 +388,7 @@ function patternSection(rows: JournalRow[]): string {
         );
   if (!groups && !late) return "";
   const caption = groups
-    ? "Each comparison counts your own ratings and shows how many went into each group."
+    ? "Each comparison uses your own days and shows how many went into each group. A difference is something to notice, not proof of a cause."
     : "";
   return section("Patterns", caption, groups + late);
 }
@@ -325,7 +406,7 @@ export function stats(date: string, days: Days, scope: Period = "month"): string
   const sections =
     energySection(rows) +
     activitySection(rows) +
-    weightSection(rows) +
+    weightSection(rows, days) +
     checkinsSection(rows) +
     patternSection(rows);
   const content =

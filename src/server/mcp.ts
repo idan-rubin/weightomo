@@ -75,6 +75,11 @@ const patchSchema = {
     mood: text,
     energy: text,
     outing: { type: "boolean" },
+    timeOff: {
+      ...text,
+      description:
+        "Why the user is taking this day off, such as Sick, Injured, Travelling or Holiday. Save it only when they say so.",
+    },
     entries: { type: "array", items: entrySchema, minItems: 1, maxItems: 256 },
     removeEntryIds: {
       type: "array",
