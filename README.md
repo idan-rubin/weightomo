@@ -91,7 +91,12 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 - **Month** adds your weight trend, the month’s weight goal with the date you reach it at your current pace, and a calendar with a dot on each recorded day: deficit, surplus or an entry without a full balance.
 - **Weekly and monthly statistics**, in the menu, go further: energy balance, activity, weight, how the days felt, and patterns such as weekdays against weekends.
 - **The date reel** under the header scrolls from day to day. **Go to date** jumps anywhere.
+- **On a computer** the journal lies open. The menu sits beside it as an index and each view spreads over two facing pages, so the day’s readings and its food log and seven-day charts are on screen together. On a phone it is one page, with the menu behind the button in the header.
 - **Correct a meal or note.** In the day log, choose **Add or edit entry** to fix a meal and **Finish food log** when the day is done. Choose **Edit note** on the day’s feedback or under **Saved ChatGPT notes** to correct its wording.
+
+<p align="center">
+  <img src="docs/screenshots/fixture-desktop.webp" width="820" alt="The same Sunday in a wide browser window. The menu runs down the left as an index. Beside it the journal lies open on two pages. The left page has the day’s intake, burn and deficit, the week so far, the saved note and the steps. The right page has the date reel, the two meals with a Log food button, and the seven-day charts.">
+</p>
 
 ## Reading the numbers
 

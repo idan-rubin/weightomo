@@ -370,10 +370,10 @@ export function week(date: string, days: Days, reviewHtml = ""): string {
     return `<section class="ws-view">${heading}${emptyPeriod("week")}</section>`;
   const balances = energyReadings(recorded);
   const max = Math.max(1, ...balances.map((item) => Math.abs(item.gap)));
-  return `<section class="ws-view">${heading}${overview(rows, "Week")}${reviewHtml}
-    <div class="ws-heading"><h3>Recorded days</h3>${balances.length ? "<small>kcal</small>" : ""}</div>
+  return `<section class="ws-view ws-week">${heading}${overview(rows, "Week")}${reviewHtml}
+    <div class="ws-days"><div class="ws-heading"><h3>Recorded days</h3>${balances.length ? "<small>kcal</small>" : ""}</div>
     <p class="wa-meta">${balances.length} of ${elapsed.length} days with a complete balance${offCount(elapsed)}</p>
-    <div class="ws-rows">${recorded.map((row) => balanceRow(row, max)).join("")}</div></section>`;
+    <div class="ws-rows">${recorded.map((row) => balanceRow(row, max)).join("")}</div></div></section>`;
 }
 
 function calendarCell(row: JournalRow, selected: string, month: number): string {
@@ -426,7 +426,7 @@ export function month(date: string, days: Days, insightHtml = ""): string {
   const legend = hasEntries
     ? `<div class="ws-legend">${Array.from(states, (state) => `<span><i class="ws-dot ws-${state}"></i>${labels[state]}</span>`).join("")}</div>`
     : "";
-  return `<section class="ws-view"><h2>${monthName.format(selected)}</h2>${summary}${insightHtml}
-    <div class="ws-heading"><h3>Journal calendar</h3></div><div class="ws-calendar">${weekdays}
-    ${cells.map((row) => calendarCell(row, date, selected.getUTCMonth())).join("")}</div>${legend}</section>`;
+  return `<section class="ws-view ws-month"><h2>${monthName.format(selected)}</h2><div class="ws-lead">${summary}</div>
+    <div class="ws-rest">${insightHtml}<div class="ws-heading"><h3>Journal calendar</h3></div><div class="ws-calendar">${weekdays}
+    ${cells.map((row) => calendarCell(row, date, selected.getUTCMonth())).join("")}</div>${legend}</div></section>`;
 }

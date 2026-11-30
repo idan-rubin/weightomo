@@ -216,7 +216,8 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
     <h3 id="day-empty-title">${firstDay ? "Start your journal" : "No entries for this day"}</h3>
     <p>Log food here or bring over what you shared in your weight-tracking chat.</p>
     <div class="entryActions">${actionButton("Log food", "foodEditor", true)}${actionButton("Bring entries from chat", "sync")}</div></section>`;
-  return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2>${metrics ? "<span>kcal</span>" : ""}</div>
+  const side = (emptyDay ? "" : foodLog) + dayTrend(date, days);
+  return `<div class="dayMain"><div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2>${metrics ? "<span>kcal</span>" : ""}</div>
     ${dayOff}
     ${emptyDay ? welcome : metrics}
     ${metrics ? weekSoFar(date, days) : ""}
@@ -224,9 +225,8 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
     ${activitySummary}
     ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}
     ${weighIn(date, days)}
-    ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
-    ${emptyDay ? "" : foodLog}
-    ${dayTrend(date, days)}`;
+    ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}</div>
+    ${side ? `<div class="daySide">${side}</div>` : ""}`;
 }
 
 export const reviewTheme = "Weekly review";

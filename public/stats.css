@@ -12,7 +12,7 @@
   letter-spacing: -0.035em;
 }
 
-.ws-view h3 {
+.ws-view h3:where(:not(.journal-empty *)) {
   margin: 0;
   font-size: 1rem;
   line-height: 1.45;
@@ -45,7 +45,7 @@
   margin: 1.2rem 0 0.45rem;
 }
 
-.ws-view button {
+.ws-view button:where(:not(.pill)) {
   font: inherit;
   cursor: pointer;
 }

@@ -245,6 +245,25 @@ test("a day marked as time off reads as intended in every view instead of missin
   assert.match(full, /Time off<small>3 days<\/small><\/div><strong>Sick 2 · Holiday 1/);
 });
 
+test("the week and the month each group their content into two halves", () => {
+  const journal: Days = {
+    "2026-11-09": { intake: 1800, burn: 2200, closed: true, weight: 182 },
+    "2026-11-10": { intake: 2000, burn: 2100, closed: true },
+  };
+  const weekly = week("2026-11-10", journal, '<section class="weekReview">Review</section>');
+  assert.match(
+    weekly,
+    /^<section class="ws-view ws-week">[\s\S]*wa-overview[\s\S]*weekReview[\s\S]*<div class="ws-days"><div class="ws-heading"><h3>Recorded days/,
+  );
+  const [lead, rest] = month("2026-11-10", journal, '<section class="goalCard"></section>').split(
+    '<div class="ws-rest">',
+  );
+  assert.match(lead!, /^<section class="ws-view ws-month">[\s\S]*<div class="ws-lead">/);
+  assert.match(lead!, /wa-weight[\s\S]*wa-overview/);
+  assert.doesNotMatch(lead!, /goalCard|ws-calendar/);
+  assert.match(rest!, /^<section class="goalCard">[\s\S]*Journal calendar[\s\S]*ws-calendar/);
+});
+
 test("period boundaries across months use Monday-first weeks and leap-year calendar logic", () => {
   assert.match(week("2026-11-01", {}), /Oct 26 – Nov 1/);
   assert.match(month("2024-02-01", {}), /Feb 29, No entry/);
