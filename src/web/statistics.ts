@@ -313,20 +313,58 @@ function compareRatings(
   );
 }
 
+function compareBalance(
+  rows: JournalRow[],
+  groupNames: string,
+  groupFor: (row: JournalRow) => ComparisonGroup,
+): string {
+  const groups: [number[], number[]] = [[], []];
+  for (const { row, gap } of energyReadings(rows)) {
+    const index = groupFor(row);
+    if (index !== null) groups[index].push(gap);
+  }
+  if (groups.some((gaps) => gaps.length < 3)) return "";
+  const averages = groups.map((gaps) => {
+    const average = Math.round(total(gaps, (gap) => gap) / gaps.length);
+    return average ? `${formatNumber(Math.abs(average))}\u00a0${direction(average)}` : "even";
+  });
+  return line(
+    "Average daily balance",
+    averages.join(" · "),
+    `${groupNames} · ${groups[0].length} and ${groups[1].length} complete days`,
+  );
+}
+
 function patternSection(rows: JournalRow[]): string {
-  const friday = compareRatings(rows, "Friday · Mon–Thu", ({ date }) => {
-    const day = date.getUTCDay();
-    return day === 5 ? 0 : day >= 1 && day <= 4 ? 1 : null;
-  });
-  const weekend = compareRatings(rows, "Sat–Sun · Mon–Thu", ({ date }) => {
-    const day = date.getUTCDay();
-    return day === 0 || day === 6 ? 0 : day < 5 ? 1 : null;
-  });
-  const outings = compareRatings(rows, "Evenings out · Stayed in", (row) => {
-    const outing = row.day.outing;
-    return typeof outing === "boolean" ? (outing ? 0 : 1) : null;
-  });
-  const groups = friday + weekend + outings;
+  const comparisons: [string, (row: JournalRow) => ComparisonGroup][] = [
+    [
+      "Friday · Mon–Thu",
+      ({ date }) => {
+        const day = date.getUTCDay();
+        return day === 5 ? 0 : day >= 1 && day <= 4 ? 1 : null;
+      },
+    ],
+    [
+      "Sat–Sun · Mon–Thu",
+      ({ date }) => {
+        const day = date.getUTCDay();
+        return day === 0 || day === 6 ? 0 : day < 5 ? 1 : null;
+      },
+    ],
+    [
+      "Evenings out · Stayed in",
+      (row) => {
+        const outing = row.day.outing;
+        return typeof outing === "boolean" ? (outing ? 0 : 1) : null;
+      },
+    ],
+  ];
+  const groups = comparisons
+    .map(
+      ([names, groupFor]) =>
+        compareBalance(rows, names, groupFor) + compareRatings(rows, names, groupFor),
+    )
+    .join("");
   const logs = rows.flatMap(({ day }) => {
     const entries = day.entries;
     if (!day.closed || !entries?.length || !entries.every((e) => typeof e.late === "boolean"))
@@ -343,7 +381,7 @@ function patternSection(rows: JournalRow[]): string {
         );
   if (!groups && !late) return "";
   const caption = groups
-    ? "Each comparison counts your own ratings and shows how many went into each group."
+    ? "Each comparison uses your own days and shows how many went into each group. A difference is something to notice, not proof of a cause."
     : "";
   return section("Patterns", caption, groups + late);
 }

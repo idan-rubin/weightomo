@@ -186,6 +186,30 @@ test("controls grouped by explicitly reported outing require three observations 
   assert.doesNotMatch(stats("2026-11-15", journal), /Evenings out · Stayed in/);
 });
 
+test("the balance is compared across the same groups once each has three complete days", () => {
+  const journal: Days = {};
+  for (let day = 2; day <= 14; day++)
+    journal["2026-11-" + String(day).padStart(2, "0")] = {
+      intake: [7, 8, 14].includes(day) ? 2600 : 1900,
+      burn: 2200,
+      closed: true,
+      outing: [6, 7, 8, 13].includes(day),
+    };
+  const full = stats("2026-11-15", journal);
+  assert.match(
+    full,
+    /Average daily balance<small>Sat–Sun · Mon–Thu · 3 and 8 complete days<\/small><\/div><strong>400\u00a0surplus · 300\u00a0deficit/,
+  );
+  assert.match(
+    full,
+    /Average daily balance<small>Evenings out · Stayed in · 4 and 9 complete days<\/small><\/div><strong>50\u00a0surplus · 222\u00a0deficit/,
+  );
+  assert.doesNotMatch(full, /Friday · Mon–Thu/);
+  assert.match(full, /something to notice, not proof of a cause/);
+  journal["2026-11-14"]!.closed = false;
+  assert.doesNotMatch(stats("2026-11-15", journal), /Sat–Sun · Mon–Thu/);
+});
+
 test("period boundaries across months use Monday-first weeks and leap-year calendar logic", () => {
   assert.match(week("2026-11-01", {}), /Oct 26 – Nov 1/);
   assert.match(month("2024-02-01", {}), /Feb 29, No entry/);

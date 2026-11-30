@@ -98,7 +98,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 - **Blank is not zero.** A recorded zero counts as a reading. A missing reading stays blank.
 - **The weight trend is a four-week fit.** With three or more weigh-ins in four weeks, the journal fits a straight line to them and reads your trend where the line ends. A weigh-in then says how far it sits from the trend. With fewer, you see the measurements alone. A pace and a date for your goal need three weigh-ins across two weeks.
 - **The log is checked against the scale.** When two weigh-ins are at least two weeks apart and four of every five days between them are complete, monthly statistics set the change your log predicts beside the change in your weight, at roughly 3,500 kcal per pound. Incomplete days count at your average.
-- **Patterns wait for enough days.** A comparison appears once each side has at least three check-ins. Without that weigh-in span, the rough weight equivalent of your balance needs at least seven days, all of them complete.
+- **Patterns wait for enough days.** A comparison of your balance or your check-ins appears once each side has at least three days. Without that weigh-in span, the rough weight equivalent of your balance needs at least seven days, all of them complete.
 
 ## It is your record
 
