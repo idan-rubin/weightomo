@@ -1,5 +1,5 @@
 import { START, END, TODAY } from "../domain/calendar.ts";
-import type { Days, Metric } from "../domain/model.ts";
+import type { Days } from "../domain/model.ts";
 import {
   addDays,
   bounds,
@@ -27,13 +27,6 @@ export { stats } from "./statistics.ts";
 function dateButton(key: string): string {
   return key < START || key > END ? "disabled" : `data-date="${key}"`;
 }
-
-const chartSeries = {
-  balance: { label: "Balance", title: "7-day balance", unit: "kcal" },
-  intake: { label: "Intake", title: "7-day intake", unit: "kcal" },
-  burn: { label: "Burn", title: "7-day burn", unit: "kcal" },
-  steps: { label: "Steps", title: "7-day steps", unit: "steps" },
-} satisfies Record<Metric, { label: string; title: string; unit: string }>;
 
 function averageTile(
   label: string,
@@ -94,74 +87,147 @@ function overview(rows: JournalRow[], period: "Week" | "Month"): string {
     <div class="ws-heading"><h3>Daily averages</h3></div><dl class="wa-tiles">${tiles.join("")}</dl></section>`;
 }
 
+type Series = "intake" | "burn" | "steps";
+
 interface PlotReading {
-  row: JournalRow;
   value: number | null;
   partial: boolean;
 }
 
-function plotReading(row: JournalRow, metric: Metric): PlotReading {
-  if (metric === "balance") return { row, value: energyReading(row)?.gap ?? null, partial: false };
-  const raw = row.day[metric];
+function plotReading(row: JournalRow, series: Series): PlotReading {
+  const raw = row.day[series];
   const value = isFiniteNumber(raw) && row.key <= TODAY ? raw : null;
-  const partial = value !== null && (metric === "intake" ? !row.day.closed : !isFinishedDay(row));
-  return { row, value, partial };
+  const partial = value !== null && (series === "intake" ? !row.day.closed : !isFinishedDay(row));
+  return { value, partial };
 }
 
-function chartColumn({ row, value, partial }: PlotReading, metric: Metric, max: number): string {
-  const signed = metric === "balance";
+function bar({ value, partial }: PlotReading, series: Series, max: number): string {
+  if (value === null) return `<i class="wa-bar ${series} wa-none"></i>`;
+  return `<i class="wa-bar ${series}${partial ? " wa-partial" : ""}" style="--height:${(value / max) * 100}%"></i>`;
+}
+
+function column(row: JournalRow, label: string, description: string, bars: string): string {
   const dayLabel = shortDate.format(row.date);
-  const unit = chartSeries[metric].unit;
-  let description = status(row);
-  let label = "—";
-  let tone = "missing";
-  let height = 0;
-  if (value !== null) {
-    const absolute = formatNumber(Math.abs(value));
-    const sign = signed && value !== 0 ? (value > 0 ? "+" : "−") : "";
-    label = sign + absolute;
-    tone = signed ? (value === 0 ? "even" : direction(value)) : "unsigned " + metric;
-    description = `${absolute} ${unit}${signed ? " " + direction(value) : ""}${partial ? ", partial" : ""}`;
-    height = (Math.abs(value) / max) * (signed ? 47 : 94);
-  } else if (!signed && row.recorded && row.key <= TODAY) {
-    description = "No " + chartSeries[metric].label.toLowerCase() + " reading";
-  }
-  return `<button type="button" ${dateButton(row.key)} class="wa-column ${tone}${partial ? " wa-partial" : ""}"
+  return `<button type="button" ${dateButton(row.key)} class="wa-column"
     aria-label="${dayLabel}, ${description}" title="${dayLabel} · ${description}">
-    <span class="wa-column-value">${label}</span><span class="wa-column-track" aria-hidden="true"><i style="--height:${height}%"></i></span>
+    <span class="wa-column-value">${label || "&nbsp;"}</span><span class="wa-column-track" aria-hidden="true">${bars}</span>
     <span class="wa-column-date">${weekday.format(row.date).slice(0, 2)} ${row.date.getUTCDate()}</span></button>`;
 }
 
-export function dayTrend(date: string, days: Days, metric: Metric = "balance"): string {
+function unrecorded(row: JournalRow, reading: string): string {
+  return row.recorded && row.key <= TODAY ? `No ${reading} reading` : status(row);
+}
+
+function plot(
+  title: string,
+  unit: string,
+  meta: string,
+  columns: string[],
+  legend: string,
+): string {
+  return `<div class="wa-plot"><div class="ws-heading"><h4>${title}</h4>${unit ? "<small>" + unit + "</small>" : ""}</div>
+    <p class="wa-meta">${meta}</p><div class="wa-columns">${columns.join("")}</div>
+    <div class="wa-chart-legend">${legend}</div></div>`;
+}
+
+const partialKey = '<span class="wa-key wa-partial">Partial reading</span>';
+
+function energyPlot(rows: JournalRow[]): string {
+  const days = rows.map((row) => ({
+    row,
+    intake: plotReading(row, "intake"),
+    burn: plotReading(row, "burn"),
+    gap: energyReading(row)?.gap,
+  }));
+  const shown = (["intake", "burn"] as const).filter((series) =>
+    days.some((day) => day[series].value !== null),
+  );
+  const only = shown.length === 1 ? shown[0] : undefined;
+  if (!shown.length) return "";
+  const peak = Math.max(...days.flatMap((day) => shown.map((series) => day[series].value ?? 0)));
+  const max = Math.max(1, peak);
+  const partial = days.filter((day) => shown.some((series) => day[series].partial)).length;
+  const columns = days.map((day) => {
+    const parts = shown.flatMap((series) => {
+      const reading = day[series];
+      if (reading.value === null) return [];
+      const amount = formatNumber(reading.value) + " kcal";
+      return [
+        only
+          ? amount + (reading.partial ? ", partial" : "")
+          : `${series} ${amount}${reading.partial ? " (partial)" : ""}`,
+      ];
+    });
+    if (day.gap !== undefined)
+      parts.push(`${formatNumber(Math.abs(day.gap))} kcal ${direction(day.gap)}`);
+    const description = parts.join(", ") || unrecorded(day.row, only ?? "intake or burn");
+    let label = "";
+    if (only) label = day[only].value === null ? "—" : formatNumber(day[only].value);
+    else if (day.gap !== undefined)
+      label = (day.gap > 0 ? "+" : day.gap < 0 ? "−" : "") + formatNumber(Math.abs(day.gap));
+    return column(
+      day.row,
+      label,
+      description,
+      shown.map((series) => bar(day[series], series, max)).join(""),
+    );
+  });
+  const scale = peak > 0 ? `<span>Scale 0–${formatNumber(peak)} kcal</span>` : "";
+  const partialNote = partial ? " · " + partial + " partial" : "";
+  if (only) {
+    const recorded = days.filter((day) => day[only].value !== null).length;
+    return plot(
+      only === "intake" ? "Intake" : "Burn",
+      "kcal",
+      `${recorded} of 7 days recorded${partialNote}`,
+      columns,
+      scale + (partial ? partialKey : ""),
+    );
+  }
+  const complete = days.filter((day) => day.gap !== undefined).length;
+  return plot(
+    "Intake and burn",
+    "kcal",
+    `${complete} of 7 days complete${partialNote}${complete ? " · +&nbsp;deficit, −&nbsp;surplus" : ""}`,
+    columns,
+    `<span class="wa-key intake">Intake</span><span class="wa-key burn">Burn</span>${partial ? partialKey : ""}${scale}`,
+  );
+}
+
+function stepsPlot(rows: JournalRow[]): string {
+  const days = rows.map((row) => ({ row, steps: plotReading(row, "steps") }));
+  const recorded = days.filter((day) => day.steps.value !== null).length;
+  if (!recorded) return "";
+  const peak = Math.max(...days.map((day) => day.steps.value ?? 0));
+  const max = Math.max(1, peak);
+  const partial = days.filter((day) => day.steps.partial).length;
+  const columns = days.map(({ row, steps }) =>
+    steps.value === null
+      ? column(row, "—", unrecorded(row, "steps"), bar(steps, "steps", max))
+      : column(
+          row,
+          formatNumber(steps.value),
+          `${formatNumber(steps.value)} steps${steps.partial ? ", partial" : ""}`,
+          bar(steps, "steps", max),
+        ),
+  );
+  return plot(
+    "Steps",
+    "",
+    `${recorded} of 7 days recorded${partial ? " · " + partial + " partial" : ""}`,
+    columns,
+    `${peak > 0 ? `<span>Scale 0–${formatNumber(peak)} steps</span>` : ""}${partial ? partialKey : ""}`,
+  );
+}
+
+export function dayTrend(date: string, days: Days): string {
   const end = dateOf(date);
   const start = addDays(end, -6);
   const rows = journalRows(start, end, days);
-  const available = (Object.keys(chartSeries) as Metric[]).filter((key) =>
-    rows.some((row) => plotReading(row, key).value !== null),
-  );
-  const first = available[0];
-  if (!first) return "";
-  if (!available.includes(metric)) metric = first;
-  const series = rows.map((row) => plotReading(row, metric));
-  const observed = series.flatMap((item) => (item.value === null ? [] : [item.value]));
-  const max = observed.length ? Math.max(...observed.map(Math.abs)) : 0;
-  const partial = series.filter((item) => item.partial).length;
-  const signed = metric === "balance";
-  const coverage = `${observed.length} of 7 days ${signed ? "complete" : "recorded"}${partial ? " · " + partial + " partial" : ""}`;
-  const selectors = available
-    .map(
-      (key) =>
-        `<button type="button" data-series="${key}" aria-pressed="${key === metric}">${chartSeries[key].label}</button>`,
-    )
-    .join("");
-  const { unit, title } = chartSeries[metric];
-  const legend = signed
-    ? '<span class="wa-burn">+ Deficit</span><span class="wa-intake">− Surplus</span><span>kcal</span>'
-    : `<span>${max > 0 ? "Scale 0–" + formatNumber(max) + " " : ""}${unit}</span>${partial ? '<span class="wa-partial-key">Partial reading</span>' : ""}`;
-  return `<section class="wa-trend"><div class="wa-title"><h3>${title}</h3></div>
-    ${available.length > 1 ? `<div class="wa-series" role="group" aria-label="Chart metric">${selectors}</div>` : ""}
-    <p class="wa-meta">${rangeText(start, end)} · ${coverage}</p><div class="wa-columns${signed ? "" : " wa-unsigned-chart"}">
-    ${series.map((item) => chartColumn(item, metric, Math.max(1, max))).join("")}</div><div class="wa-chart-legend">${legend}</div></section>`;
+  const plots = energyPlot(rows) + stepsPlot(rows);
+  if (!plots) return "";
+  return `<section class="wa-trend"><div class="wa-title"><h3>Last 7 days</h3><small>${rangeText(start, end)}</small></div>
+    ${plots}</section>`;
 }
 
 function weightPlot(observations: Reading[], first: Reading, last: Reading): string {

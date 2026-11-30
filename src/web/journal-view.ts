@@ -9,7 +9,6 @@ import {
   type Day,
   type Days,
   type Entry,
-  type Metric,
   type Note,
 } from "../domain/model.ts";
 
@@ -139,7 +138,7 @@ export function activityCaptureLabel(day: Day): string {
   return "HealthSyncy · captured " + captured;
 }
 
-export function dayView(date: string, days: Days, series: Metric, isNewJournal = false): string {
+export function dayView(date: string, days: Days, isNewJournal = false): string {
   const day = days[date] ?? {};
   const note = day.notes?.[0];
   const ratings = [
@@ -178,7 +177,7 @@ export function dayView(date: string, days: Days, series: Metric, isNewJournal =
     ${weighIn}
     ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
     ${emptyDay ? "" : foodLog}
-    ${dayTrend(date, days, series)}`;
+    ${dayTrend(date, days)}`;
 }
 
 export function notesJournal(keys: string[], days: Days): string {

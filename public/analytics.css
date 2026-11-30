@@ -36,10 +36,29 @@
 
 /* Seven-day chart */
 
+.wa-title small {
+  color: var(--dim);
+  font-size: 0.84rem;
+}
+
+.wa-plot .ws-heading {
+  margin: 1rem 0 0;
+}
+
+.wa-plot h4 {
+  font-size: 0.95rem;
+  font-weight: 620;
+}
+
+.wa-plot small {
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+
 .wa-columns {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin: 0.8rem -0.2rem 0.6rem;
+  margin: 0.6rem -0.2rem 0.6rem;
 }
 
 .wa-column {
@@ -72,76 +91,88 @@
   text-align: center;
 }
 
-.wa-column-date,
-.wa-column.missing {
+.wa-column-date {
   color: var(--dim);
 }
 
-.wa-column.deficit .wa-column-value,
 .wa-burn {
   color: var(--mint);
 }
 
-.wa-column.surplus .wa-column-value,
 .wa-intake {
   color: var(--rose);
 }
 
 .wa-column-track {
-  height: 3.95rem;
-  position: relative;
-  display: block;
+  height: 4.2rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
 }
 
-.wa-column-track::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: var(--line);
-}
-
-.wa-column-track i {
-  position: absolute;
-  left: 30%;
-  width: 40%;
+.wa-bar {
+  width: min(0.85rem, 34%);
   height: var(--height);
-  border-radius: 3px;
-  z-index: 1;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: currentColor;
 }
 
-.wa-column.deficit i {
-  bottom: 50%;
-  background: var(--mint);
+.wa-bar.intake,
+.wa-key.intake {
+  --series: var(--chart-intake);
 }
 
-.wa-column.surplus i {
-  top: 50%;
-  background: var(--rose);
+.wa-bar.burn,
+.wa-key.burn {
+  --series: var(--chart-burn);
 }
 
-.wa-column.even i,
-.wa-column.missing i {
-  width: 0.4rem;
-  height: 0.4rem;
-  left: calc(50% - 0.2rem);
-  top: calc(50% - 0.2rem);
-  border-radius: 50%;
-  background: var(--dim);
+.wa-bar.steps {
+  --series: var(--lime);
+  width: min(1.4rem, 42%);
 }
 
-.wa-column.missing i {
-  background: var(--bg);
-  border: 1px solid var(--dim);
+.wa-bar {
+  color: var(--series);
+}
+
+.wa-bar.wa-none {
+  visibility: hidden;
+}
+
+.wa-bar.wa-partial,
+.wa-key.wa-partial::before {
+  background: repeating-linear-gradient(-45deg, transparent 0 2px, currentColor 2px 4px);
+  border: 1px solid currentColor;
+}
+
+.wa-bar.wa-partial {
+  border-bottom: 0;
 }
 
 .wa-chart-legend {
   display: flex;
-  gap: 0.8rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.8rem;
   color: var(--dim);
   font-size: 0.78rem;
+}
+
+.wa-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.wa-key::before {
+  content: "";
+  height: 0.65rem;
+  width: 0.65rem;
+  border-radius: 2px;
+  background: var(--series);
 }
 
 /* Summary tiles */
@@ -254,80 +285,6 @@
 
 .wa-reading span {
   color: var(--dim);
-}
-
-/* Metric switcher */
-
-.wa-series {
-  display: inline-flex;
-  gap: 0.1rem;
-  padding: 0.19rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  margin: 0.6rem 0 0.35rem;
-}
-
-.wa-series button {
-  padding: 0.45rem 0.75rem;
-  min-height: 2.1rem;
-  border-radius: 0.8rem;
-  color: var(--dim);
-  font-size: 0.85rem;
-}
-
-.wa-series button[aria-pressed="true"] {
-  background: var(--layer);
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.wa-unsigned-chart .wa-column-track::before {
-  top: auto;
-  bottom: 0;
-}
-
-.wa-unsigned-chart .wa-column-track i {
-  bottom: 0;
-}
-
-.wa-unsigned-chart .wa-column.missing i {
-  top: auto;
-  bottom: -0.15rem;
-}
-
-.wa-column.unsigned.intake {
-  color: var(--rose);
-}
-
-.wa-column.unsigned.burn {
-  color: var(--mint);
-}
-
-.wa-column.unsigned.steps {
-  color: var(--lime);
-}
-
-.wa-column.unsigned i {
-  background: currentColor;
-}
-
-.wa-column.unsigned.wa-partial i {
-  background: repeating-linear-gradient(-45deg, transparent 0 2px, currentColor 2px 4px);
-  border: 1px solid currentColor;
-}
-
-.wa-partial-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.wa-partial-key::before {
-  content: "";
-  height: 0.65rem;
-  width: 0.65rem;
-  border: 1px solid currentColor;
-  background: repeating-linear-gradient(-45deg, transparent 0 2px, currentColor 2px 3px);
 }
 
 @media (max-width: 355px) {

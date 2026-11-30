@@ -81,7 +81,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
   <img src="docs/screenshots/fixture-month.webp" width="249" alt="The month view. Measured weight across four weigh-ins, daily averages for the month, and progress toward the month’s weight goal.">
 </p>
 
-- **Day** shows logged intake, watch burn and the balance between them. Below come the note you saved, your activity, a weigh-in, how the day felt and the latest entries. A seven-day chart switches between balance, intake, burn and steps.
+- **Day** shows logged intake, watch burn and the balance between them. Below come the note you saved, your activity, a weigh-in, how the day felt and the latest entries. A seven-day chart puts each day’s intake beside its burn, with steps underneath.
 - **Week** gives daily averages and one row per recorded day. Each average says how many days it covers.
 - **Month** adds your measured weight, progress toward the month’s weight goal and a calendar with a dot on each recorded day: deficit, surplus or an entry without a full balance.
 - **Weekly and monthly statistics**, in the menu, go further: energy balance, activity, weight, how the days felt, and patterns such as weekdays against weekends.

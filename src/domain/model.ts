@@ -1,8 +1,6 @@
 /** Local calendar date represented as YYYY-MM-DD. */
 export type DateKey = string;
 
-export type Metric = "balance" | "intake" | "burn" | "steps";
-
 export interface Entry {
   label: string;
   kcal: number;

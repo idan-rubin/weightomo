@@ -14,7 +14,7 @@ import { createDateReel } from "./date-reel.ts";
 import { month, stats, week } from "./insights.ts";
 import { handleJournalAction, type JournalContext } from "./journal-actions.ts";
 import { dayView, monthlyHighlights } from "./journal-view.ts";
-import { escapeText, type Metric } from "../domain/model.ts";
+import { escapeText } from "../domain/model.ts";
 import { accountActionPath } from "./account.ts";
 import { loadJournal, saveJournal, JournalRequestError } from "./journal-api.ts";
 import { createSheet, requiredElement } from "./sheet.ts";
@@ -65,7 +65,6 @@ function initJournal(): void {
   let recoverDraft: ReturnType<typeof sheet.suspendDraft> | undefined;
   let date = TODAY;
   let view = readRoute();
-  let series: Metric = "balance";
 
   const reel = createDateReel(requiredElement("reel", HTMLElement), date, (value) => {
     date = value;
@@ -137,7 +136,7 @@ function initJournal(): void {
     }
     const { days, goals } = journal;
     if (view === "day") {
-      content.innerHTML = dayView(date, days, series, journal.revision === 0);
+      content.innerHTML = dayView(date, days, journal.revision === 0);
       return;
     }
 
@@ -202,27 +201,13 @@ function initJournal(): void {
   function press(event: MouseEvent): void {
     const trigger = event.target instanceof Element ? event.target.closest("button") : null;
     if (!trigger) return;
-    const {
-      tab,
-      period: chosenPeriod,
-      series: metric,
-      date: clickedDate,
-      action,
-    } = trigger.dataset;
+    const { tab, period: chosenPeriod, date: clickedDate, action } = trigger.dataset;
     if (tab === "day" || tab === "week" || tab === "month") {
       navigate(tab);
       return;
     }
     if (chosenPeriod === "week" || chosenPeriod === "month") {
       navigate(chosenPeriod === "week" ? "stats" : "monthly-stats");
-      return;
-    }
-    if (metric === "balance" || metric === "intake" || metric === "burn" || metric === "steps") {
-      series = metric;
-      render();
-      content
-        .querySelector<HTMLElement>(`[data-series="${metric}"]`)
-        ?.focus({ preventScroll: true });
       return;
     }
     if (clickedDate) {
