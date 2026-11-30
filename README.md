@@ -13,7 +13,7 @@ _weightomo is weight + tomo (友), Japanese for “friend.”_
 <p align="center">
   <img src="docs/screenshots/chat-illustration.svg" width="249" alt="An illustrated conversation. You tell ChatGPT that lunch was a turkey sandwich and an apple. It logs about 650 kcal, says your watch shows 1,760 burned, adds encouragement, and saves that note when you ask.">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/fixture-day.webp" width="249" alt="The same Sunday in the weightomo journal. Logged intake of about 1,450 kcal, watch burn of 1,760, an estimated deficit of about 310, the saved note from ChatGPT, 5,800 steps and the two meals.">
+  <img src="docs/screenshots/fixture-day.webp" width="249" alt="The same Sunday in the weightomo journal. Logged intake of about 1,450 kcal, watch burn of 1,760, an estimated deficit of about 310, the week so far at a deficit of about 975 across 5 of 7 days, the saved note from ChatGPT, 5,800 steps and the latest meal.">
 </p>
 
 ## A Sunday with weightomo
@@ -81,7 +81,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 <p align="center">
   <img src="docs/screenshots/fixture-chart.webp" width="249" alt="The lower half of the same Sunday. Under the two meals and a Log food button, the last seven days show each day’s intake bar beside its burn bar with the deficit or surplus above the pair, then the step count for each day.">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/fixture-week.webp" width="249" alt="The week view. Daily averages for logged intake, total burn, net deficit and steps, each with the number of days it covers, then one row per recorded day.">
+  <img src="docs/screenshots/fixture-week.webp" width="249" alt="The week view. Daily averages for logged intake, total burn, net deficit and steps, each with the number of days it covers, then the review ChatGPT saved for the week and the first recorded days.">
   &nbsp;&nbsp;
   <img src="docs/screenshots/fixture-month.webp" width="249" alt="The month view. A trend line running through sixteen weigh-ins, with the latest weigh-in named under the trend weight, then daily averages for the month and the start of the month’s weight goal.">
 </p>
