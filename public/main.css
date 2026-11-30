@@ -982,7 +982,8 @@ textarea {
     padding: max(1rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right))
       max(2rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left));
   }
-  .journal-empty .entryActions {
+  .journal-empty .entryActions,
+  .daily-entries .entryActions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
