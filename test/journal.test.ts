@@ -69,6 +69,19 @@ test("partial days show the available measurements, including zero", () => {
   assert.doesNotMatch(meal, /Watch burn|Calorie balance/);
 });
 
+test("watch readings appear as whole kilocalories, steps and minutes", () => {
+  const reading = { burn: 459.858, steps: 117, minutes: 31.6, km: 5.3127 };
+  const watchOnly = dayView(TODAY, { [TODAY]: reading }, "burn");
+  assert.match(watchOnly, /class="value mint">460</);
+  assert.match(watchOnly, /<b>117<\/b><small>Steps/);
+  assert.match(watchOnly, /<b>5\.3 km<\/b><small>Distance/);
+  assert.match(watchOnly, /<b>32 min<\/b><small>Exercise/);
+  const withFood = dayView(TODAY, { [TODAY]: { ...reading, intake: 300 } }, "burn");
+  assert.match(withFood, /class="value rose">≈300</);
+  assert.match(withFood, /class="value mint">≈160</);
+  assert.doesNotMatch(watchOnly + withFood, /459\.858|159\.858|31\.6|5\.3127/);
+});
+
 test("a weigh-in or check-in is visible without empty energy sections", () => {
   const day = dayView(
     TODAY,

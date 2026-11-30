@@ -1,4 +1,5 @@
 import { calendarDate, formatDate, TODAY } from "../domain/calendar.ts";
+import { formatNumber } from "../domain/analytics-data.ts";
 import { dayTrend } from "./insights.ts";
 import {
   escapeText,
@@ -13,6 +14,7 @@ import {
 } from "../domain/model.ts";
 
 const number = new Intl.NumberFormat("en-US");
+const distance = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 const fullDate = { weekday: "long", month: "long", day: "numeric" } as const;
@@ -42,7 +44,7 @@ function balanceRows(day: Day): string {
     rows.push(
       metricRow(
         "entries",
-        "≈" + number.format(intake),
+        "≈" + formatNumber(intake),
         "Logged intake",
         "Food &amp; drinks · estimated",
         "rose",
@@ -50,14 +52,14 @@ function balanceRows(day: Day): string {
     );
   if (burn !== null)
     rows.push(
-      metricRow("burn", number.format(burn), "Watch burn", "Active + resting energy", "mint"),
+      metricRow("burn", formatNumber(burn), "Watch burn", "Active + resting energy", "mint"),
     );
   if (intake !== null && burn !== null) {
     const gap = burn - intake;
     rows.push(
       metricRow(
         "balance",
-        "≈" + number.format(Math.abs(gap)),
+        "≈" + formatNumber(Math.abs(gap)),
         gap === 0 ? "Calorie balance" : gap > 0 ? "Estimated deficit" : "Estimated surplus",
         day.closed ? "Based on your closed log" : "Based on your log so far",
         gap === 0 ? "dim" : gap > 0 ? "mint" : "rose",
@@ -71,7 +73,7 @@ function balanceRows(day: Day): string {
 
 function foodEntry(entry: Entry, interactive: boolean): string {
   const calories = finite(entry.kcal)
-    ? "≈" + number.format(entry.kcal) + " kcal"
+    ? "≈" + formatNumber(entry.kcal) + " kcal"
     : "Calories unknown";
   const content = `<span><b>${escapeText(entry.label)}</b><small>${escapeText(entry.time)}</small></span><span>${calories}</span>`;
   return interactive
@@ -98,20 +100,18 @@ function noteCard(note: Note, date: string): string {
 }
 
 function activity(day: Day): string {
-  const metrics: [string, number | null | undefined, string][] = [
-    ["Steps", day.steps, ""],
-    ["Distance", day.km, " km"],
-    ["Exercise", day.minutes, " min"],
+  const metrics: [string, number | null | undefined, (value: number) => string][] = [
+    ["Steps", day.steps, formatNumber],
+    ["Distance", day.km, (km) => distance.format(km) + " km"],
+    ["Exercise", day.minutes, (minutes) => formatNumber(minutes) + " min"],
   ];
-  const rows = metrics.flatMap(([label, value, unit]) =>
-    finite(value)
-      ? [`<div><b>${number.format(value)}${unit}</b><small>${label}</small></div>`]
-      : [],
+  const rows = metrics.flatMap(([label, value, format]) =>
+    finite(value) ? [`<div><b>${format(value)}</b><small>${label}</small></div>`] : [],
   );
   const workout = day.workout;
   const count = workoutCount(workout);
   if (count !== null) {
-    const name = typeof workout === "string" ? escapeText(workout) : number.format(count);
+    const name = typeof workout === "string" ? escapeText(workout) : formatNumber(count);
     rows.push(
       `<div><b>${name}</b><small>${typeof workout === "string" ? "Workout" : "Workouts"}</small></div>`,
     );
