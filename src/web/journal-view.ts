@@ -1,4 +1,4 @@
-import { calendarDate, formatDate, TODAY } from "../domain/calendar.ts";
+import { calendarDate, formatDate, shiftDate, TODAY, weekRange } from "../domain/calendar.ts";
 import { direction, formatNumber, intakeRange } from "../domain/analytics-data.ts";
 import {
   goalSteps,
@@ -221,6 +221,25 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
     ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
     ${emptyDay ? "" : foodLog}
     ${dayTrend(date, days)}`;
+}
+
+export const reviewTheme = "Weekly review";
+
+export function weekReview(date: string, days: Days): string {
+  const [monday, sunday] = weekRange(date);
+  for (let key = sunday; key >= monday; key = shiftDate(key, -1)) {
+    const notes = days[key]?.notes ?? [];
+    const index = notes.findIndex(
+      (note) => note.theme.trim().toLowerCase() === reviewTheme.toLowerCase(),
+    );
+    const note = notes[index];
+    if (note)
+      return `<section class="note"><div class="linkrow"><h3>Your week, from ChatGPT</h3><button class="textbtn" data-date="${escapeText(key)}">${formatDate(key, shortDate)}</button></div>
+    <p>${escapeText(note.text)}</p>${editNoteButton(key, index)}</section>`;
+  }
+  return `<section class="weekReview"><div class="ws-heading"><h3>Weekly review</h3></div>
+    <p class="wa-meta">ChatGPT can read this week, tell you what it sees and save its review here.</p>
+    <div class="entryActions">${actionButton("Ask for a weekly review", "review")}</div></section>`;
 }
 
 export function notesJournal(keys: string[], days: Days): string {

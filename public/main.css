@@ -406,6 +406,7 @@ button.dateKey:not([aria-pressed="true"]):is(:hover, :focus-visible) > span {
 .note p {
   font-size: 1rem;
   margin-top: 0.52rem;
+  white-space: pre-line;
 }
 
 .textbtn {

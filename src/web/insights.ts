@@ -344,7 +344,7 @@ function balanceRow(row: JournalRow, max: number): string {
     ${bar}<span class="ws-rowvalue ${tone}">${value}</span></button>`;
 }
 
-export function week(date: string, days: Days): string {
+export function week(date: string, days: Days, reviewHtml = ""): string {
   const [start, end] = bounds(dateOf(date), "week");
   const rows = journalRows(start, end, days);
   const elapsed = rows.filter((row) => row.key <= TODAY);
@@ -354,7 +354,7 @@ export function week(date: string, days: Days): string {
     return `<section class="ws-view">${heading}${emptyPeriod("week")}</section>`;
   const balances = energyReadings(recorded);
   const max = Math.max(1, ...balances.map((item) => Math.abs(item.gap)));
-  return `<section class="ws-view">${heading}${overview(rows, "Week")}
+  return `<section class="ws-view">${heading}${overview(rows, "Week")}${reviewHtml}
     <div class="ws-heading"><h3>Recorded days</h3>${balances.length ? "<small>kcal</small>" : ""}</div>
     <p class="wa-meta">${balances.length} of ${elapsed.length} days with a complete balance</p>
     <div class="ws-rows">${recorded.map((row) => balanceRow(row, max)).join("")}</div></section>`;

@@ -4,9 +4,10 @@ import { mock, test } from "node:test";
 mock.timers.enable({ apis: ["Date"], now: new Date(2026, 10, 15, 12) });
 const { localDateKey, START, TODAY, END, shiftDate, shiftMonth, weekRange } =
   await import("../src/domain/calendar.ts");
-const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal } =
+const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal, weekReview } =
   await import("../src/web/journal-view.ts");
-const { editNoteText, updateFeedback } = await import("../src/web/journal-actions.ts");
+const { editNoteText, reviewRequest, updateFeedback } =
+  await import("../src/web/journal-actions.ts");
 
 test("period navigation respects calendar months and weeks across daylight saving", () => {
   assert.deepEqual(weekRange("2026-11-01"), ["2026-10-26", "2026-11-01"]);
@@ -349,6 +350,35 @@ test("the goal card projects a date from the trend and marks each pound on the w
   assert.match(past, /The month ended 2\.0 lb from the target\./);
   assert.match(past, /<b>185 lb<\/b><span>Oct 25<\/span><\/li><li><b>184 lb<\/b><span>Not reached/);
   assert.doesNotMatch(past, /around/);
+});
+
+test("a weekly review is requested for the selected week and shown once ChatGPT saves it", () => {
+  const request = reviewRequest("2026-11-11");
+  assert.match(request, /Review my week of 2026-11-09 through 2026-11-15 /);
+  assert.match(request, /as a note on 2026-11-15 with the theme "Weekly review"\./);
+  assert.match(reviewRequest("2026-11-05"), /2026-11-02 through 2026-11-08 .* note on 2026-11-08 /);
+
+  const invitation = weekReview("2026-11-11", { "2026-11-10": { notes: [] } });
+  assert.match(invitation, /data-action="review">Ask for a weekly review/);
+
+  const days = {
+    "2026-11-08": { notes: [{ theme: "Weekly review", time: "20:00", text: "Last week." }] },
+    "2026-11-13": {
+      notes: [
+        { theme: "Encouragement", time: "09:00", text: "Keep going." },
+        {
+          theme: " weekly review ",
+          time: "21:00",
+          text: "Three steady days <and> one hard Friday.",
+        },
+      ],
+    },
+  };
+  const review = weekReview("2026-11-11", days);
+  assert.match(review, /Your week, from ChatGPT/);
+  assert.match(review, /<p>Three steady days &lt;and&gt; one hard Friday\.<\/p>/);
+  assert.match(review, /data-note-date="2026-11-13" data-note-index="1">Edit note/);
+  assert.doesNotMatch(review, /Last week|Ask for a weekly review/);
 });
 
 test("the Friday card and its drilldown count normalized check-ins and exclude unknown ratings", () => {
