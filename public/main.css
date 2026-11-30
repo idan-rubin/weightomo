@@ -305,6 +305,38 @@ button.dateKey:not([aria-pressed="true"]):is(:hover, :focus-visible) > span {
   font-weight: 400;
 }
 
+.weekline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 0.7rem 0;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.weekline:hover {
+  background: var(--hover);
+}
+
+.weekline span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.weekline small {
+  color: var(--dim);
+  font-size: 0.78rem;
+}
+
+.weekline b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
 .mint {
   color: var(--mint);
 }

@@ -91,6 +91,29 @@ test("a portion range shows beside the intake and carries through to the balance
   assert.match(unsupported, /Based on your log so far/);
 });
 
+test("the day sets its balance beside the week so far, counting complete days only", () => {
+  const days = {
+    "2026-11-09": { intake: 1800, burn: 2200, closed: true },
+    "2026-11-10": { intake: 2600, burn: 2300, closed: true },
+    "2026-11-12": { intake: 2000, burn: 2100 },
+    [TODAY]: { intake: 500, burn: 900 },
+  };
+  assert.match(
+    dayView(TODAY, days),
+    /data-tab="week"><span>Week so far<small>2 of 7 days complete<\/small><\/span><b>≈100 kcal deficit/,
+  );
+  assert.match(
+    dayView("2026-11-10", days),
+    /2 of 2 days complete<\/small><\/span><b>≈100 kcal deficit/,
+  );
+  assert.match(
+    dayView("2026-11-09", days),
+    /1 of 1 day complete<\/small><\/span><b>≈400 kcal deficit/,
+  );
+  assert.doesNotMatch(dayView(TODAY, { [TODAY]: { intake: 500, burn: 900 } }), /Week so far/);
+  assert.doesNotMatch(dayView(TODAY, { ...days, [TODAY]: { weight: 180 } }), /Week so far/);
+});
+
 test("a day with entries keeps its day log and offers another entry", () => {
   const entries = [{ label: "Lunch", kcal: 650, time: "12:30" }];
   const day = dayView(TODAY, { [TODAY]: { intake: 650, entries } });

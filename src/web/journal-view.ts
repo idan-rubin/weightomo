@@ -7,7 +7,7 @@ import {
   type GoalStep,
   type TrendPoint,
 } from "../domain/weight-trend.ts";
-import { dayTrend } from "./insights.ts";
+import { dayTrend, weekSoFar } from "./insights.ts";
 import {
   escapeText,
   hasDayRecords,
@@ -213,6 +213,7 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
     <div class="entryActions">${actionButton("Log food", "foodEditor", true)}${actionButton("Bring entries from chat", "sync")}</div></section>`;
   return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2>${metrics ? "<span>kcal</span>" : ""}</div>
     ${emptyDay ? welcome : metrics}
+    ${metrics ? weekSoFar(date, days) : ""}
     ${note ? noteCard(note, date) : ""}
     ${activitySummary}
     ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}

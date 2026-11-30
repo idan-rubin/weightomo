@@ -19,6 +19,7 @@ import {
   readings,
   shortDate,
   status,
+  total,
   weekday,
 } from "../domain/analytics-data.ts";
 import type { JournalRow } from "../domain/analytics-data.ts";
@@ -236,6 +237,16 @@ function stepsPlot(rows: JournalRow[]): string {
     columns,
     `${peak > 0 ? `<span>Scale 0–${formatNumber(peak)} steps</span>` : ""}${partial ? partialKey : ""}`,
   );
+}
+
+export function weekSoFar(date: string, days: Days): string {
+  const end = dateOf(date);
+  const rows = journalRows(mondayOfWeek(end), end, days);
+  const complete = energyReadings(rows);
+  if (!complete.length) return "";
+  const gap = total(complete, (reading) => reading.gap);
+  const balance = gap ? `≈${formatNumber(Math.abs(gap))} kcal ${direction(gap)}` : "Even";
+  return `<button type="button" class="weekline" data-tab="week"><span>Week so far<small>${complete.length} of ${rows.length} ${rows.length === 1 ? "day" : "days"} complete</small></span><b>${balance}</b></button>`;
 }
 
 export function dayTrend(date: string, days: Days): string {
