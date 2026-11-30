@@ -15,6 +15,16 @@ A journal skin gives ChatGPT and a website two ways to work with the same person
 
 An account ID in an update acts as a consistency check. The storage owner always comes from verified request identity. The skill gives ChatGPT the operating instructions. The server enforces access and update rules on every call.
 
+## Continuing a conversation in weightomo
+
+Today the journal stores dated records and the feedback the user asks ChatGPT to save. It has no adapter to read or append messages in a native ChatGPT thread. The following is the acceptance case for adding that capability.
+
+1. In a private ChatGPT conversation, ask for help deciding what to eat and receive a reply. Open that conversation in weightomo. Both messages should appear with their original wording, speakers and order. A user with no weigh-ins or check-ins can take this path.
+2. Select a journal day, then ask “How does that fit with this day?” in weightomo. The agent should use the selected date and the user's saved journal context. Return to the original ChatGPT thread and continue from the question and reply there. Refresh each view and check that each turn appears once.
+3. Verify that discussing a possible meal leaves the intake total unchanged until the user records eating it. Open another account and check that the conversation remains private. Weight tracking and charts are available when the user chooses them.
+
+Hayiti follows the same [Agentic Skins](https://github.com/idan-rubin/agentic-skins) continuity requirement with a selected trip, date and stop.
+
 ## Review the first visit
 
 Open the public home on a phone, follow the sign-in action, and check the first screen of a fresh journal. The main action should be easy to find and tap. Give secondary actions less visual weight and line them up with the primary action. A date picker should keep the selected day visible at both ends of its range.
