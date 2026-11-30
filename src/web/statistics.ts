@@ -259,9 +259,14 @@ function weightSection(rows: JournalRow[], days: Days): string {
 }
 
 function checkinsSection(rows: JournalRow[]): string {
-  const fields = { control: "Eating control", mood: "Mood", energy: "Energy" } as const;
+  const fields = {
+    control: "Eating control",
+    mood: "Mood",
+    energy: "Energy",
+    timeOff: "Time off",
+  } as const;
   const items: string[] = [];
-  for (const field of ["control", "mood", "energy"] as const) {
+  for (const field of ["control", "mood", "energy", "timeOff"] as const) {
     const counts = new Map<string, number>();
     let submitted = 0;
     for (const row of rows) {
@@ -278,7 +283,9 @@ function checkinsSection(rows: JournalRow[]): string {
         line(
           fields[field],
           Array.from(counts, ([name, n]) => name + " " + n).join(" · "),
-          submitted + " self-ratings",
+          field === "timeOff"
+            ? submitted + (submitted === 1 ? " day" : " days")
+            : submitted + " self-ratings",
         ),
       );
   }

@@ -32,10 +32,11 @@ weightomo augments the conversation. It does not replace it. It never connects t
 
 The obvious way to count goes wrong in specific ways. The playbook and the tests encode them.
 
-- A meal is an estimate. It is shown with ≈ and never passed off as a measurement.
+- A meal is an estimate. It is shown with ≈ and never passed off as a measurement. When a portion was uncertain, the journal shows the range.
 - “I only ate half of that” corrects the same meal. It does not add a second one.
 - A day’s total can include food you never itemized. Correcting one meal moves the total by the difference and leaves the rest alone.
 - A missing reading is not a zero. A day the watch was off stays blank. A measured zero counts.
+- A day off is not a gap. Say you are sick or travelling and the day reads as time off.
 - Today is not finished. A day joins the averages once its food log is closed and both calorie readings are in.
 - A newer watch reading replaces the older one, even when a total went down.
 - Encouragement is saved in ChatGPT’s actual words, and only when you ask.
@@ -61,17 +62,19 @@ Watch readings come from Apple Health through [HealthSyncy](https://github.com/i
 
 ChatGPT estimates the meal, saves it to today and tells you where the day stands. To see it, choose **Open my journal** on the weightomo homepage and sign in with the same ChatGPT account. After that, keep talking:
 
-| Say                           | What happens                                                      |
-| ----------------------------- | ----------------------------------------------------------------- |
-| “I only ate half of that.”    | The same meal is corrected, and the day’s total moves with it.    |
-| “I didn’t eat that.”          | The meal is removed. The rest of the day stays as it was.         |
-| “Save what you just told me.” | The reply is kept on that day, in ChatGPT’s words.                |
-| “Sync my watch.”              | Steps, exercise and energy burned come in through HealthSyncy.    |
-| “Show me last week.”          | ChatGPT reads the week and says how many days each number covers. |
+| Say                           | What happens                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| “I only ate half of that.”    | The same meal is corrected, and the day’s total moves with it.                        |
+| “I didn’t eat that.”          | The meal is removed. The rest of the day stays as it was.                             |
+| “Save what you just told me.” | The reply is kept on that day, in ChatGPT’s words.                                    |
+| “Sync my watch.”              | Steps, exercise and energy burned come in through HealthSyncy.                        |
+| “Show me last week.”          | ChatGPT reads the week and says how many days each number covers.                     |
+| “Review my week.”             | ChatGPT says what went well and what was hard, and saves its review to the week view. |
+| “I’m sick today.”             | The day is marked as time off, so the gap reads as intended.                          |
 
-**From a conversation you already have.** In the journal menu, choose **Bring entries from chat** and copy the request. Paste it into your weight-tracking conversation. ChatGPT saves the meals, estimates and feedback from that conversation, and your watch readings for those dates if HealthSyncy is connected. Refresh the journal to see them. Signing in alone does not import chat history or start a background sync.
+**From a conversation you already have.** In the journal menu, choose **Bring entries from chat** and copy the request. Paste it into your weight-tracking conversation. ChatGPT saves the meals, estimates and feedback from that conversation, and your watch readings for those dates if HealthSyncy is connected. Refresh the journal to see them. **Ask for a weekly review** gives you a request for a review in the same way. Signing in alone does not import chat history or start a background sync.
 
-**By hand.** In the journal menu, choose **Log food**, **Weigh in** or **Check in**.
+**By hand.** In the journal menu, choose **Log food**, **Weigh in** or **Check in**. A check-in can also mark the day as time off.
 
 ## Reading a day, a week, a month
 
@@ -83,8 +86,8 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
   <img src="docs/screenshots/fixture-month.webp" width="249" alt="The month view. A trend line running through sixteen weigh-ins, with the latest weigh-in named under the trend weight, then daily averages for the month and the start of the month’s weight goal.">
 </p>
 
-- **Day** shows logged intake, watch burn and the balance between them. Below come the note you saved, your activity, a weigh-in, how the day felt and the latest entries. A seven-day chart puts each day’s intake beside its burn, with steps underneath.
-- **Week** gives daily averages and one row per recorded day. Each average says how many days it covers.
+- **Day** shows logged intake, watch burn and the balance between them, then the balance of the week so far. Below come the note you saved, your activity, a weigh-in, how the day felt and the latest entries. A seven-day chart puts each day’s intake beside its burn, with steps underneath.
+- **Week** gives daily averages, the weekly review ChatGPT saved, and one row per recorded day. Each average says how many days it covers.
 - **Month** adds your weight trend, the month’s weight goal with the date you reach it at your current pace, and a calendar with a dot on each recorded day: deficit, surplus or an entry without a full balance.
 - **Weekly and monthly statistics**, in the menu, go further: energy balance, activity, weight, how the days felt, and patterns such as weekdays against weekends.
 - **The date reel** under the header scrolls from day to day. **Go to date** jumps anywhere.
@@ -96,6 +99,8 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 - **You decide when a day is done.** Until you finish the food log, the day reads “based on your log so far” and stays out of the averages.
 - **Only complete days are averaged.** An average uses days with a finished food log and both calorie readings, and says how many days that was. Activity has its own count.
 - **Blank is not zero.** A recorded zero counts as a reading. A missing reading stays blank.
+- **Time off is not a gap.** A day marked as time off reads “Time off” in the week, the calendar and the chart instead of a missing reading. If it has a complete balance, it still counts.
+- **A range means the portion was uncertain.** When ChatGPT saves a low and a high with a day’s intake, the day shows the range beside the intake and the balance, and the chart draws it on the intake bar.
 - **The weight trend is a four-week fit.** With three or more weigh-ins in four weeks, the journal fits a straight line to them and reads your trend where the line ends. A weigh-in then says how far it sits from the trend. With fewer, you see the measurements alone. A pace and a date for your goal need three weigh-ins across two weeks.
 - **The log is checked against the scale.** When two weigh-ins are at least two weeks apart and four of every five days between them are complete, monthly statistics set the change your log predicts beside the change in your weight, at roughly 3,500 kcal per pound. Incomplete days count at your average.
 - **Patterns wait for enough days.** A comparison of your balance or your check-ins appears once each side has at least three days. Without that weigh-in span, the rough weight equivalent of your balance needs at least seven days, all of them complete.

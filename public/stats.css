@@ -210,6 +210,13 @@
   border: 1px solid var(--dim);
 }
 
+.ws-dot.ws-off {
+  width: 0.55rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--dim);
+}
+
 .ws-legend {
   display: flex;
   gap: 1.15rem;
@@ -272,6 +279,10 @@
   font-size: 0.9rem;
   max-width: 11rem;
   font-weight: 600;
+}
+
+.ws-view .reviewNote p {
+  color: var(--fg);
 }
 
 .ws-section .ws-reading {

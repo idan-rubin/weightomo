@@ -210,6 +210,41 @@ test("the balance is compared across the same groups once each has three complet
   assert.doesNotMatch(stats("2026-11-15", journal), /Sat–Sun · Mon–Thu/);
 });
 
+test("a day marked as time off reads as intended in every view instead of missing", () => {
+  const journal: Days = {
+    "2026-11-09": { intake: 1800, burn: 2200, closed: true },
+    "2026-11-10": { timeOff: "Sick" },
+    "2026-11-11": { timeOff: " Sick ", burn: 2000, steps: 1200 },
+    "2026-11-12": { timeOff: "Holiday", intake: 2500, burn: 2200, closed: true },
+    "2026-11-13": { burn: 2100 },
+  };
+  const weekly = week("2026-11-15", journal);
+  assert.match(weekly, /<span>Tue 10<\/span>\s*<span><\/span><span class="ws-rowvalue ">Time off/);
+  assert.match(weekly, /<span>Wed 11<\/span>\s*<span><\/span><span class="ws-rowvalue ">Time off/);
+  assert.match(weekly, /<span>Thu 12<\/span>[\s\S]*?300 surplus/);
+  assert.match(weekly, /2 of 7 days with a complete balance · 2 time off/);
+  assert.match(weekly, /2,100 kcal burned/);
+
+  const calendar = month("2026-11-15", journal);
+  assert.match(calendar, /aria-label="Nov 10, Time off">10<i class="ws-dot ws-off">/);
+  assert.match(calendar, /aria-label="Nov 12, 300 kcal surplus">12<i class="ws-dot ws-surplus">/);
+  assert.match(calendar, /<i class="ws-dot ws-off"><\/i>Time off<\/span>/);
+
+  const plot = dayTrend("2026-11-13", journal);
+  assert.match(plot, /aria-label="Nov 10, Time off"[^>]*>\s*<span class="wa-column-value">off</);
+  assert.match(
+    plot,
+    /aria-label="Nov 11, burn 2,000 kcal"[^>]*>\s*<span class="wa-column-value">off</,
+  );
+  assert.match(
+    plot,
+    /aria-label="Nov 10, Time off"[^>]*>\s*<span class="wa-column-value">off<\/span><span class="wa-column-track" aria-hidden="true"><i class="wa-bar steps wa-none">/,
+  );
+
+  const full = stats("2026-11-15", journal, "week");
+  assert.match(full, /Time off<small>3 days<\/small><\/div><strong>Sick 2 · Holiday 1/);
+});
+
 test("period boundaries across months use Monday-first weeks and leap-year calendar logic", () => {
   assert.match(week("2026-11-01", {}), /Oct 26 – Nov 1/);
   assert.match(month("2024-02-01", {}), /Feb 29, No entry/);

@@ -142,6 +142,10 @@ test("validate calendar dates, finite readings, individual notes and identifiabl
   assert.equal(validDate("2024-02-30"), false);
   assert.equal(validDay({ burn: Infinity }), false);
   assert.equal(validDay({ burn: 0, steps: 0, km: null }), true);
+  assert.equal(validDay({ timeOff: "Sick" }), true);
+  assert.equal(validDay({ timeOff: null }), true);
+  assert.equal(validDay({ timeOff: true }), false);
+  assert.equal(validDay({ timeOff: " " }), false);
   assert.equal(
     validDay({
       notes: [

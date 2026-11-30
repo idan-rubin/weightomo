@@ -62,6 +62,12 @@ function editCheckIn(day: Day, date: string, sheet: JournalSheet, save: (day: Da
     selectInput("mood", "Mood", ["Low", "Okay", "Good"], day.mood),
     selectInput("energy", "Energy", ["Low", "Steady", "High"], day.energy),
     selectInput("outing", "Evening plan", ["Solo outing", "Evening at home"], outing),
+    selectInput(
+      "timeOff",
+      "Time off",
+      ["Sick", "Injured", "Travelling", "Holiday", "Rest day"],
+      day.timeOff,
+    ),
   ].join("");
   editForm(sheet, "Check-in · " + date, fields, "Save", (values) => {
     const evening = fieldValue(values, "outing");
@@ -71,6 +77,7 @@ function editCheckIn(day: Day, date: string, sheet: JournalSheet, save: (day: Da
       mood: fieldValue(values, "mood"),
       energy: fieldValue(values, "energy"),
       outing: evening === null ? null : evening === "Solo outing",
+      timeOff: fieldValue(values, "timeOff"),
     });
   });
 }

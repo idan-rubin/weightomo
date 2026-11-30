@@ -115,8 +115,13 @@ export function isFinishedDay(row: JournalRow): boolean {
   return captureDay > row.key;
 }
 
+export function timeOff(day: Day): string | null {
+  return day.timeOff?.trim() || null;
+}
+
 export function status(row: JournalRow): string {
   if (row.key > TODAY) return "Upcoming";
+  if (timeOff(row.day)) return "Time off";
   if (!row.recorded) return "No entry";
   if (row.key === TODAY) return "In progress";
   if (!isFiniteNumber(row.day.burn)) return "Burn missing";

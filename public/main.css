@@ -305,6 +305,19 @@ button.dateKey:not([aria-pressed="true"]):is(:hover, :focus-visible) > span {
   font-weight: 400;
 }
 
+.dayStatus {
+  margin: 0 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 0.25rem 0.7rem;
+  color: var(--dim);
+  font-size: 0.84rem;
+}
+
+.dayStatus:hover {
+  background: var(--hover);
+}
+
 .weekline {
   display: flex;
   justify-content: space-between;

@@ -125,6 +125,7 @@ export function validDay(value: unknown): value is Day {
         );
       case "mood":
       case "energy":
+      case "timeOff":
         return v === null || text(v, 80);
       case "workout":
         return (

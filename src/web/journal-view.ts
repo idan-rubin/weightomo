@@ -1,5 +1,5 @@
 import { calendarDate, formatDate, shiftDate, TODAY, weekRange } from "../domain/calendar.ts";
-import { direction, formatNumber, intakeRange } from "../domain/analytics-data.ts";
+import { direction, formatNumber, intakeRange, timeOff } from "../domain/analytics-data.ts";
 import {
   goalSteps,
   tenths,
@@ -50,6 +50,7 @@ function balanceRows(day: Day): string {
   const range = intakeRange(day);
   const spread = range && range.high > range.low ? range : null;
   const log = day.closed ? "closed log" : "log so far";
+  const off = timeOff(day) ? "Time off" : "";
   let basis = "Based on your " + log;
   if (spread && burn !== null) {
     const least = burn - spread.high;
@@ -63,7 +64,7 @@ function balanceRows(day: Day): string {
     intake === null
       ? day.entries?.length
         ? metricRow("entries", "—", "Logged intake", "Calories unknown", "dim")
-        : metricRow("foodEditor", "—", "Logged intake", "No food logged yet", "dim")
+        : metricRow("foodEditor", "—", "Logged intake", off || "No food logged yet", "dim")
       : metricRow(
           "entries",
           "≈" + formatNumber(intake),
@@ -81,7 +82,7 @@ function balanceRows(day: Day): string {
           "balance",
           "—",
           "Calorie balance",
-          intake === null ? "Waiting for your food log" : "Waiting for a watch reading",
+          off || (intake === null ? "Waiting for your food log" : "Waiting for a watch reading"),
           "dim",
         )
       : metricRow(
@@ -192,6 +193,10 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
     ["Eating control", normalizeControl(day.control)],
   ].flatMap(([name, value]) => (value ? [`${name} · ${escapeText(value)}`] : []));
   if (typeof day.outing === "boolean") ratings.push(day.outing ? "Went out" : "Stayed in");
+  const reason = timeOff(day);
+  const dayOff = reason
+    ? `<button type="button" class="dayStatus" data-action="checkin">Time off · ${escapeText(reason)}</button>`
+    : "";
   const metrics = balanceRows(day);
   const activitySummary = activity(day);
   const entries = day.entries ?? [];
@@ -212,6 +217,7 @@ export function dayView(date: string, days: Days, isNewJournal = false): string 
     <p>Log food here or bring over what you shared in your weight-tracking chat.</p>
     <div class="entryActions">${actionButton("Log food", "foodEditor", true)}${actionButton("Bring entries from chat", "sync")}</div></section>`;
   return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2>${metrics ? "<span>kcal</span>" : ""}</div>
+    ${dayOff}
     ${emptyDay ? welcome : metrics}
     ${metrics ? weekSoFar(date, days) : ""}
     ${note ? noteCard(note, date) : ""}
@@ -234,7 +240,7 @@ export function weekReview(date: string, days: Days): string {
     );
     const note = notes[index];
     if (note)
-      return `<section class="note"><div class="linkrow"><h3>Your week, from ChatGPT</h3><button class="textbtn" data-date="${escapeText(key)}">${formatDate(key, shortDate)}</button></div>
+      return `<section class="note reviewNote"><div class="linkrow"><h3>Your week, from ChatGPT</h3><button class="textbtn" data-date="${escapeText(key)}">${formatDate(key, shortDate)}</button></div>
     <p>${escapeText(note.text)}</p>${editNoteButton(key, index)}</section>`;
   }
   return `<section class="weekReview"><div class="ws-heading"><h3>Weekly review</h3></div>

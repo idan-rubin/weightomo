@@ -115,6 +115,22 @@ test("the day sets its balance beside the week so far, counting complete days on
   assert.doesNotMatch(dayView(TODAY, { ...days, [TODAY]: { weight: 180 } }), /Week so far/);
 });
 
+test("time off is named on the day and counted beside the week so far", () => {
+  const days = {
+    "2026-11-09": { intake: 1800, burn: 2200, closed: true },
+    "2026-11-10": { timeOff: "<Sick>" },
+    "2026-11-11": { intake: 2000, burn: 2100, closed: true, mood: "Good" },
+  };
+  const off = dayView("2026-11-10", days);
+  assert.match(off, /class="dayStatus" data-action="checkin">Time off · &lt;Sick&gt;</);
+  assert.doesNotMatch(off, /No entries for this day|<Sick>/);
+  const watchOnly = dayView("2026-11-10", { "2026-11-10": { timeOff: "Sick", burn: 2000 } });
+  assert.match(watchOnly, /Logged intake<\/b><small>Time off/);
+  assert.match(watchOnly, /Calorie balance<\/b><small>Time off/);
+  assert.doesNotMatch(watchOnly, /No food logged yet|Waiting for/);
+  assert.match(dayView("2026-11-11", days), /2 of 3 days complete · 1 time off/);
+});
+
 test("a day with entries keeps its day log and offers another entry", () => {
   const entries = [{ label: "Lunch", kcal: 650, time: "12:30" }];
   const day = dayView(TODAY, { [TODAY]: { intake: 650, entries } });

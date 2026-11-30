@@ -19,6 +19,7 @@ import {
   readings,
   shortDate,
   status,
+  timeOff,
   total,
   weekday,
 } from "../domain/analytics-data.ts";
@@ -123,7 +124,16 @@ function column(row: JournalRow, label: string, description: string, bars: strin
 }
 
 function unrecorded(row: JournalRow, reading: string): string {
-  return row.recorded && row.key <= TODAY ? `No ${reading} reading` : status(row);
+  return row.recorded && row.key <= TODAY && !timeOff(row.day)
+    ? `No ${reading} reading`
+    : status(row);
+}
+
+function offCount(rows: JournalRow[]): string {
+  const off = rows.filter(
+    (row) => row.key <= TODAY && timeOff(row.day) && !energyReading(row),
+  ).length;
+  return off ? ` · ${off} time off` : "";
 }
 
 function plot(
@@ -180,8 +190,9 @@ function energyPlot(rows: JournalRow[]): string {
     if (day.gap !== undefined)
       parts.push(`${formatNumber(Math.abs(day.gap))} kcal ${direction(day.gap)}`);
     const description = parts.join(", ") || unrecorded(day.row, only ?? "intake or burn");
-    let label = "";
-    if (only) label = day[only].value === null ? "—" : formatNumber(day[only].value);
+    const blank = timeOff(day.row.day) && day.row.key <= TODAY ? "off" : "";
+    let label = blank;
+    if (only) label = day[only].value === null ? blank || "—" : formatNumber(day[only].value);
     else if (day.gap !== undefined)
       label = (day.gap > 0 ? "+" : day.gap < 0 ? "−" : "") + formatNumber(Math.abs(day.gap));
     return column(
@@ -222,7 +233,12 @@ function stepsPlot(rows: JournalRow[]): string {
   const partial = days.filter((day) => day.steps.partial).length;
   const columns = days.map(({ row, steps }) =>
     steps.value === null
-      ? column(row, "—", unrecorded(row, "steps"), bar(steps, "steps", max))
+      ? column(
+          row,
+          timeOff(row.day) && row.key <= TODAY ? "off" : "—",
+          unrecorded(row, "steps"),
+          bar(steps, "steps", max),
+        )
       : column(
           row,
           formatNumber(steps.value),
@@ -246,7 +262,7 @@ export function weekSoFar(date: string, days: Days): string {
   if (!complete.length) return "";
   const gap = total(complete, (reading) => reading.gap);
   const balance = gap ? `≈${formatNumber(Math.abs(gap))} kcal ${direction(gap)}` : "Even";
-  return `<button type="button" class="weekline" data-tab="week"><span>Week so far<small>${complete.length} of ${rows.length} ${rows.length === 1 ? "day" : "days"} complete</small></span><b>${balance}</b></button>`;
+  return `<button type="button" class="weekline" data-tab="week"><span>Week so far<small>${complete.length} of ${rows.length} ${rows.length === 1 ? "day" : "days"} complete${offCount(rows)}</small></span><b>${balance}</b></button>`;
 }
 
 export function dayTrend(date: string, days: Days): string {
@@ -322,7 +338,7 @@ function weightChart(rows: JournalRow[], days: Days): string {
 
 function dayEntryLabel(row: JournalRow): string {
   const { burn, intake, weight, steps } = row.day;
-  if (!row.recorded || row.key > TODAY) return status(row);
+  if (!row.recorded || row.key > TODAY || timeOff(row.day)) return status(row);
   if (isFiniteNumber(burn) && !isFiniteNumber(intake)) return `${formatNumber(burn)} kcal burned`;
   if (isFiniteNumber(burn) || isFiniteNumber(intake)) return status(row);
   if (isFiniteNumber(weight)) return `${weight.toFixed(1)} lb`;
@@ -356,7 +372,7 @@ export function week(date: string, days: Days, reviewHtml = ""): string {
   const max = Math.max(1, ...balances.map((item) => Math.abs(item.gap)));
   return `<section class="ws-view">${heading}${overview(rows, "Week")}${reviewHtml}
     <div class="ws-heading"><h3>Recorded days</h3>${balances.length ? "<small>kcal</small>" : ""}</div>
-    <p class="wa-meta">${balances.length} of ${elapsed.length} days with a complete balance</p>
+    <p class="wa-meta">${balances.length} of ${elapsed.length} days with a complete balance${offCount(elapsed)}</p>
     <div class="ws-rows">${recorded.map((row) => balanceRow(row, max)).join("")}</div></section>`;
 }
 
@@ -364,7 +380,14 @@ function calendarCell(row: JournalRow, selected: string, month: number): string 
   if (row.date.getUTCMonth() !== month) return "<span></span>";
   const future = row.key > TODAY;
   const gap = energyReading(row)?.gap;
-  const state = gap !== undefined ? direction(gap) : row.recorded && !future ? "partial" : "";
+  const state =
+    gap !== undefined
+      ? direction(gap)
+      : future || !row.recorded
+        ? ""
+        : timeOff(row.day)
+          ? "off"
+          : "partial";
   const label =
     gap !== undefined
       ? `${formatNumber(Math.abs(gap))} kcal ${direction(gap)}`
@@ -390,13 +413,14 @@ export function month(date: string, days: Days, insightHtml = ""): string {
       .filter((row) => row.recorded)
       .map((row) => {
         const reading = energyReading(row);
-        return reading ? direction(reading.gap) : "partial";
+        return reading ? direction(reading.gap) : timeOff(row.day) ? "off" : "partial";
       }),
   );
   const labels = {
     deficit: "Deficit",
     surplus: "Surplus",
     balance: "Even",
+    off: "Time off",
     partial: "Entry without a full balance",
   } as const;
   const legend = hasEntries

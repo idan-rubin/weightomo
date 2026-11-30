@@ -62,6 +62,23 @@ test("MCP discovery exposes schemas; calls require a request-scoped identity and
   );
   assert.match(list.headers.get("Cache-Control") ?? "", /no-store/);
 });
+test("time off is saved on the day the user names and leaves its other records alone", async () => {
+  const store = memoryStore({ weight: 150, mood: "Low" });
+  await update(store, 0, { timeOff: "Sick" });
+  assert.deepEqual((await store.read(date, date)).days[date], {
+    weight: 150,
+    mood: "Low",
+    timeOff: "Sick",
+  });
+  const rejected = await update(store, 1, { timeOff: 3 });
+  assert.equal(rejected.isError, true);
+  assert.deepEqual((await store.read(date, date)).days[date], {
+    weight: 150,
+    mood: "Low",
+    timeOff: "Sick",
+  });
+});
+
 test("dated patches preserve unrelated records and correct a stable meal/note without accumulating duplicates", async () => {
   const store = memoryStore({
     weight: 150,
