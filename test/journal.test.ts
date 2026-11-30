@@ -79,6 +79,18 @@ test("partial days keep all three energy rows and a way to log food", () => {
   assert.match(food, /<b>Calorie balance<\/b><small>Waiting for a watch reading/);
 });
 
+test("a portion range shows beside the intake and carries through to the balance", () => {
+  const ranged = { intake: 1450, intakeLow: 1300, intakeHigh: 1650, burn: 1760 };
+  const day = dayView(TODAY, { [TODAY]: ranged });
+  assert.match(day, /Food &amp; drinks · range 1,300–1,650/);
+  assert.match(day, /Estimated deficit<\/b><small>Range 110–460 · log so far/);
+  const crossing = dayView(TODAY, { [TODAY]: { ...ranged, burn: 1500, closed: true } });
+  assert.match(crossing, /Estimated deficit<\/b><small>Range 150 surplus to 200 deficit/);
+  const unsupported = dayView(TODAY, { [TODAY]: { ...ranged, intakeLow: 1500 } });
+  assert.match(unsupported, /Food &amp; drinks · estimated/);
+  assert.match(unsupported, /Based on your log so far/);
+});
+
 test("a day with entries keeps its day log and offers another entry", () => {
   const entries = [{ label: "Lunch", kcal: 650, time: "12:30" }];
   const day = dayView(TODAY, { [TODAY]: { intake: 650, entries } });

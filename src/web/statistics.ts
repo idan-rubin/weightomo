@@ -6,7 +6,7 @@ import {
   direction,
   energyReadings,
   formatNumber,
-  isFiniteNumber,
+  intakeRange,
   isFinishedDay,
   journalRows,
   rangeText,
@@ -34,16 +34,9 @@ function section(title: string, description: string, content: string): string {
 
 function balanceInterval(balances: EnergyReading[]): string {
   const ranges: Array<{ low: number; high: number }> = [];
-  for (const { row, intake, burn } of balances) {
-    const { intakeLow, intakeHigh } = row.day;
-    if (
-      isFiniteNumber(intakeLow) &&
-      isFiniteNumber(intakeHigh) &&
-      intakeLow <= intake &&
-      intake <= intakeHigh
-    ) {
-      ranges.push({ low: burn - intakeHigh, high: burn - intakeLow });
-    }
+  for (const { row, burn } of balances) {
+    const range = intakeRange(row.day);
+    if (range) ranges.push({ low: burn - range.high, high: burn - range.low });
   }
   if (ranges.length < 2) return "";
   const low = total(ranges, (r) => r.low);

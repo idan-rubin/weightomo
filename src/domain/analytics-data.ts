@@ -74,6 +74,13 @@ export function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+export function intakeRange(day: Day): { low: number; high: number } | null {
+  const { intake, intakeLow, intakeHigh } = day;
+  if (!isFiniteNumber(intake) || !isFiniteNumber(intakeLow) || !isFiniteNumber(intakeHigh))
+    return null;
+  return intakeLow <= intake && intake <= intakeHigh ? { low: intakeLow, high: intakeHigh } : null;
+}
+
 export function energyReading(row: JournalRow): EnergyReading | null {
   const { closed, burn, intake } = row.day;
   if (!isFinishedDay(row) || !closed || !isFiniteNumber(burn) || !isFiniteNumber(intake))

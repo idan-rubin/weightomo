@@ -8,6 +8,7 @@ import {
   energyReading,
   energyReadings,
   formatNumber,
+  intakeRange,
   isFiniteNumber,
   isFinishedDay,
   journalRows,
@@ -93,18 +94,23 @@ type Series = "intake" | "burn" | "steps";
 interface PlotReading {
   value: number | null;
   partial: boolean;
+  range: { low: number; high: number } | null;
 }
 
 function plotReading(row: JournalRow, series: Series): PlotReading {
   const raw = row.day[series];
   const value = isFiniteNumber(raw) && row.key <= TODAY ? raw : null;
   const partial = value !== null && (series === "intake" ? !row.day.closed : !isFinishedDay(row));
-  return { value, partial };
+  const estimate = series === "intake" && value ? intakeRange(row.day) : null;
+  return { value, partial, range: estimate && estimate.high > estimate.low ? estimate : null };
 }
 
-function bar({ value, partial }: PlotReading, series: Series, max: number): string {
+function bar({ value, partial, range }: PlotReading, series: Series, max: number): string {
   if (value === null) return `<i class="wa-bar ${series} wa-none"></i>`;
-  return `<i class="wa-bar ${series}${partial ? " wa-partial" : ""}" style="--height:${(value / max) * 100}%"></i>`;
+  const whisker = range
+    ? `<b class="wa-range" style="--from:${(range.low / value) * 100}%;--span:${((range.high - range.low) / value) * 100}%"></b>`
+    : "";
+  return `<i class="wa-bar ${series}${partial ? " wa-partial" : ""}" style="--height:${(value / max) * 100}%">${whisker}</i>`;
 }
 
 function column(row: JournalRow, label: string, description: string, bars: string): string {
@@ -132,6 +138,7 @@ function plot(
 }
 
 const partialKey = '<span class="wa-key wa-partial">Partial reading</span>';
+const rangeKey = '<span class="wa-key wa-rangekey">Estimate range</span>';
 
 function energyPlot(rows: JournalRow[]): string {
   const days = rows.map((row) => ({
@@ -145,14 +152,24 @@ function energyPlot(rows: JournalRow[]): string {
   );
   const only = shown.length === 1 ? shown[0] : undefined;
   if (!shown.length) return "";
-  const peak = Math.max(...days.flatMap((day) => shown.map((series) => day[series].value ?? 0)));
+  const peak = Math.max(
+    ...days.flatMap((day) =>
+      shown.map((series) => day[series].range?.high ?? day[series].value ?? 0),
+    ),
+  );
   const max = Math.max(1, peak);
   const partial = days.filter((day) => shown.some((series) => day[series].partial)).length;
+  const ranged = days.some((day) => shown.some((series) => day[series].range));
   const columns = days.map((day) => {
     const parts = shown.flatMap((series) => {
       const reading = day[series];
       if (reading.value === null) return [];
-      const amount = formatNumber(reading.value) + " kcal";
+      const amount =
+        formatNumber(reading.value) +
+        " kcal" +
+        (reading.range
+          ? `, range ${formatNumber(reading.range.low)}–${formatNumber(reading.range.high)}`
+          : "");
       return [
         only
           ? amount + (reading.partial ? ", partial" : "")
@@ -182,7 +199,7 @@ function energyPlot(rows: JournalRow[]): string {
       "kcal",
       `${recorded} of 7 days recorded${partialNote}`,
       columns,
-      scale + (partial ? partialKey : ""),
+      scale + (partial ? partialKey : "") + (ranged ? rangeKey : ""),
     );
   }
   const complete = days.filter((day) => day.gap !== undefined).length;
@@ -191,7 +208,7 @@ function energyPlot(rows: JournalRow[]): string {
     "kcal",
     `${complete} of 7 days complete${partialNote}${complete ? " · +&nbsp;deficit, −&nbsp;surplus" : ""}`,
     columns,
-    `<span class="wa-key intake">Intake</span><span class="wa-key burn">Burn</span>${partial ? partialKey : ""}${scale}`,
+    `<span class="wa-key intake">Intake</span><span class="wa-key burn">Burn</span>${partial ? partialKey : ""}${ranged ? rangeKey : ""}${scale}`,
   );
 }
 

@@ -1,5 +1,5 @@
 import { calendarDate, formatDate, TODAY } from "../domain/calendar.ts";
-import { formatNumber } from "../domain/analytics-data.ts";
+import { direction, formatNumber, intakeRange } from "../domain/analytics-data.ts";
 import {
   goalSteps,
   tenths,
@@ -47,6 +47,18 @@ function balanceRows(day: Day): string {
   const burn = finite(day.burn) ? day.burn : null;
   if (intake === null && burn === null) return "";
   const gap = intake !== null && burn !== null ? burn - intake : null;
+  const range = intakeRange(day);
+  const spread = range && range.high > range.low ? range : null;
+  const log = day.closed ? "closed log" : "log so far";
+  let basis = "Based on your " + log;
+  if (spread && burn !== null) {
+    const least = burn - spread.high;
+    const most = burn - spread.low;
+    basis =
+      least < 0 && most > 0
+        ? `Range ${formatNumber(-least)} ${direction(least)} to ${formatNumber(most)} ${direction(most)}`
+        : `Range ${formatNumber(Math.min(Math.abs(least), Math.abs(most)))}–${formatNumber(Math.max(Math.abs(least), Math.abs(most)))} · ${log}`;
+  }
   const rows = [
     intake === null
       ? day.entries?.length
@@ -56,7 +68,9 @@ function balanceRows(day: Day): string {
           "entries",
           "≈" + formatNumber(intake),
           "Logged intake",
-          "Food &amp; drinks · estimated",
+          spread
+            ? `Food &amp; drinks · range ${formatNumber(spread.low)}–${formatNumber(spread.high)}`
+            : "Food &amp; drinks · estimated",
           "rose",
         ),
     burn === null
@@ -74,7 +88,7 @@ function balanceRows(day: Day): string {
           "balance",
           "≈" + formatNumber(Math.abs(gap)),
           gap === 0 ? "Calorie balance" : gap > 0 ? "Estimated deficit" : "Estimated surplus",
-          day.closed ? "Based on your closed log" : "Based on your log so far",
+          basis,
           gap === 0 ? "dim" : gap > 0 ? "mint" : "rose",
         ),
   ];

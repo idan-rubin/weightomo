@@ -68,6 +68,28 @@ test("intake and burn share one scale so each day compares directly", () => {
   assert.doesNotMatch(plot, /data-series|aria-pressed/);
 });
 
+test("an intake estimate range is drawn on its bar and sets the scale", () => {
+  const journal: Days = {
+    "2026-11-13": { intake: 2000, intakeLow: 1800, intakeHigh: 2500, burn: 2200, closed: true },
+    "2026-11-14": { intake: 1000, intakeLow: 1000, intakeHigh: 1000, burn: 2000, closed: true },
+    "2026-11-15": { intake: 900, intakeLow: 1200, intakeHigh: 1500 },
+  };
+  const plot = dayTrend("2026-11-15", journal);
+  assert.match(
+    plot,
+    /Nov 13, intake 2,000 kcal, range 1,800–2,500, burn 2,200 kcal, 200 kcal deficit/,
+  );
+  assert.match(
+    plot,
+    /<i class="wa-bar intake" style="--height:80%"><b class="wa-range" style="--from:90%;--span:35%"><\/b><\/i>/,
+  );
+  assert.match(plot, /Scale 0–2,500 kcal/);
+  assert.match(plot, /wa-rangekey">Estimate range/);
+  assert.equal(plot.match(/class="wa-range"/g)?.length, 1);
+  delete journal["2026-11-13"];
+  assert.doesNotMatch(dayTrend("2026-11-15", journal), /wa-range/);
+});
+
 test("one reading is a single measurement; two equal readings render a flat finite line", () => {
   const journal: Days = { "2026-11-02": { weight: 185 } };
   assert.doesNotMatch(month("2026-11-15", journal), /<polyline/);
