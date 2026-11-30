@@ -76,6 +76,8 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 ## Reading a day, a week, a month
 
 <p align="center">
+  <img src="docs/screenshots/fixture-chart.webp" width="249" alt="The lower half of the same Sunday. Under the two meals and a Log food button, the last seven days show each day’s intake bar beside its burn bar with the deficit or surplus above the pair, then the step count for each day.">
+  &nbsp;&nbsp;
   <img src="docs/screenshots/fixture-week.webp" width="249" alt="The week view. Daily averages for logged intake, total burn, net deficit and steps, each with the number of days it covers, then one row per recorded day.">
   &nbsp;&nbsp;
   <img src="docs/screenshots/fixture-month.webp" width="249" alt="The month view. Measured weight across four weigh-ins, daily averages for the month, and progress toward the month’s weight goal.">
