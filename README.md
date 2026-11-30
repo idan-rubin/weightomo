@@ -71,7 +71,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 
 **From a conversation you already have.** In the journal menu, choose **Bring entries from chat** and copy the request. Paste it into your weight-tracking conversation. ChatGPT saves the meals, estimates and feedback from that conversation, and your watch readings for those dates if HealthSyncy is connected. Refresh the journal to see them. Signing in alone does not import chat history or start a background sync.
 
-**By hand.** In the journal menu, choose **Log a meal**, **Weigh in** or **Check in**.
+**By hand.** In the journal menu, choose **Log food**, **Weigh in** or **Check in**.
 
 ## Reading a day, a week, a month
 

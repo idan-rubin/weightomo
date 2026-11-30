@@ -39,36 +39,40 @@ function metricRow(
 function balanceRows(day: Day): string {
   const intake = finite(day.intake) ? day.intake : null;
   const burn = finite(day.burn) ? day.burn : null;
-  const rows: string[] = [];
-  if (intake !== null)
-    rows.push(
-      metricRow(
-        "entries",
-        "≈" + formatNumber(intake),
-        "Logged intake",
-        "Food &amp; drinks · estimated",
-        "rose",
-      ),
-    );
-  if (burn !== null)
-    rows.push(
-      metricRow("burn", formatNumber(burn), "Watch burn", "Active + resting energy", "mint"),
-    );
-  if (intake !== null && burn !== null) {
-    const gap = burn - intake;
-    rows.push(
-      metricRow(
-        "balance",
-        "≈" + formatNumber(Math.abs(gap)),
-        gap === 0 ? "Calorie balance" : gap > 0 ? "Estimated deficit" : "Estimated surplus",
-        day.closed ? "Based on your closed log" : "Based on your log so far",
-        gap === 0 ? "dim" : gap > 0 ? "mint" : "rose",
-      ),
-    );
-  }
-  return rows.length
-    ? `<section class="daily-metrics" aria-label="Energy in kilocalories">${rows.join("")}</section>`
-    : "";
+  if (intake === null && burn === null) return "";
+  const gap = intake !== null && burn !== null ? burn - intake : null;
+  const rows = [
+    intake === null
+      ? day.entries?.length
+        ? metricRow("entries", "—", "Logged intake", "Calories unknown", "dim")
+        : metricRow("foodEditor", "—", "Logged intake", "No food logged yet", "dim")
+      : metricRow(
+          "entries",
+          "≈" + formatNumber(intake),
+          "Logged intake",
+          "Food &amp; drinks · estimated",
+          "rose",
+        ),
+    burn === null
+      ? metricRow("burn", "—", "Watch burn", "No watch reading", "dim")
+      : metricRow("burn", formatNumber(burn), "Watch burn", "Active + resting energy", "mint"),
+    gap === null
+      ? metricRow(
+          "balance",
+          "—",
+          "Calorie balance",
+          intake === null ? "Waiting for your food log" : "Waiting for a watch reading",
+          "dim",
+        )
+      : metricRow(
+          "balance",
+          "≈" + formatNumber(Math.abs(gap)),
+          gap === 0 ? "Calorie balance" : gap > 0 ? "Estimated deficit" : "Estimated surplus",
+          day.closed ? "Based on your closed log" : "Based on your log so far",
+          gap === 0 ? "dim" : gap > 0 ? "mint" : "rose",
+        ),
+  ];
+  return `<section class="daily-metrics" aria-label="Energy in kilocalories">${rows.join("")}</section>`;
 }
 
 function foodEntry(entry: Entry, interactive: boolean): string {
@@ -150,14 +154,22 @@ export function dayView(date: string, days: Days, series: Metric, isNewJournal =
     ? `<section class="daily-weight"><div class="subHeader"><h3>Weigh-in</h3><button class="textbtn" data-action="weight">Edit</button></div><p>${number.format(day.weight)} lb</p></section>`
     : "";
   const entries = day.entries ?? [];
+  const foodLog = `<section class="daily-entries"><div class="subHeader"><h3>${entries.length ? "Recent entries" : "Food log"}</h3>${entries.length ? '<button data-action="entries" class="textbtn">View day log</button>' : ""}</div>
+    ${
+      entries
+        .slice(0, 2)
+        .map((entry) => foodEntry(entry, true))
+        .join("") || emptyLog
+    }
+    <div class="entryActions">${actionButton("Log food", "foodEditor", !entries.length)}</div></section>`;
   const emptyDay = !hasDayRecords(day);
   const firstDay = isNewJournal && date === TODAY;
   const capture = finite(day.burn) || activitySummary ? activityCaptureLabel(day) : "";
   const welcome = `<section class="journal-empty" aria-labelledby="day-empty-title">
     <div class="journal-welcome-art" aria-hidden="true"></div>
     <h3 id="day-empty-title">${firstDay ? "Start your journal" : "No entries for this day"}</h3>
-    <p>Log a meal here or bring over what you shared in your weight-tracking chat.</p>
-    <div class="entryActions">${actionButton("Log a meal", "foodEditor", true)}${actionButton("Bring entries from chat", "sync")}</div></section>`;
+    <p>Log food here or bring over what you shared in your weight-tracking chat.</p>
+    <div class="entryActions">${actionButton("Log food", "foodEditor", true)}${actionButton("Bring entries from chat", "sync")}</div></section>`;
   return `<div class="dateHeading"><h2>${formatDate(date, fullDate)}</h2>${metrics ? "<span>kcal</span>" : ""}</div>
     ${emptyDay ? welcome : metrics}
     ${note ? noteCard(note, date) : ""}
@@ -165,15 +177,7 @@ export function dayView(date: string, days: Days, series: Metric, isNewJournal =
     ${capture ? `<p class="barfoot">${escapeText(capture)}</p>` : ""}
     ${weighIn}
     ${ratings.length ? `<p class="checkSummary">${ratings.join("　")}</p>` : ""}
-    ${
-      entries.length
-        ? `<section class="daily-entries"><div class="subHeader"><h3>Recent entries</h3><button data-action="entries" class="textbtn">View day log</button></div>
-    ${entries
-      .slice(0, 2)
-      .map((entry) => foodEntry(entry, true))
-      .join("")}</section>`
-        : ""
-    }
+    ${emptyDay ? "" : foodLog}
     ${dayTrend(date, days, series)}`;
 }
 

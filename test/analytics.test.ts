@@ -114,7 +114,7 @@ test("empty periods offer one import action and retain calendar navigation", () 
   for (const view of [weekly, monthly, statistics]) {
     assert.match(view, /No entries for this (week|month)/);
     assert.equal(view.match(/data-action="sync">Bring entries from chat/g)?.length, 1);
-    assert.equal(view.match(/data-action="foodEditor">Log a meal/g)?.length, 1);
+    assert.equal(view.match(/data-action="foodEditor">Log food/g)?.length, 1);
     assert.doesNotMatch(
       view,
       /Daily averages|Measured weight|Activity|Energy balance|How the days felt|ws-dayrow|ws-legend/,
