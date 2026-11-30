@@ -24,7 +24,7 @@ The conversation above is an illustration. The journal shows sample data.
 
 ## You talk. ChatGPT keeps the journal.
 
-You log in the conversation, where it is easy. ChatGPT works out a meal from your description, corrects it when you push back, and reads your watch when you ask. You open the journal to see the day, the week and the month, and to fix anything by hand.
+You log in the conversation, where it is easy. ChatGPT works out a meal from your description, corrects it when you push back, and reads your watch when you ask. You open the journal to see the day, the week and the month, and to correct meals and saved feedback by hand.
 
 weightomo augments the conversation. It does not replace it. It never connects to your watch and never reads your chat history. Its [playbook](skills/weightomo-journal/SKILL.md) is written in Markdown, and the journal exposes its tools through the Model Context Protocol (MCP). ChatGPT saves what you ask it to save.
 
@@ -86,7 +86,7 @@ ChatGPT estimates the meal, saves it to today and tells you where the day stands
 - **Month** adds your measured weight, progress toward the month’s weight goal and a calendar with a dot on each recorded day: deficit, surplus or an entry without a full balance.
 - **Weekly and monthly statistics**, in the menu, go further: energy balance, activity, weight, how the days felt, and patterns such as weekdays against weekends.
 - **The date reel** under the header scrolls from day to day. **Go to date** jumps anywhere.
-- **Edit anything.** Tap a number to see where it came from. In the day log, choose **Add or edit entry** to fix a meal and **Finish food log** when the day is done.
+- **Correct a meal or note.** In the day log, choose **Add or edit entry** to fix a meal and **Finish food log** when the day is done. Choose **Edit note** on the day’s feedback or under **Saved ChatGPT notes** to correct its wording.
 
 ## Reading the numbers
 

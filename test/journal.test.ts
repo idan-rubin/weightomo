@@ -6,6 +6,7 @@ const { localDateKey, START, TODAY, END, shiftDate, shiftMonth, weekRange } =
   await import("../src/domain/calendar.ts");
 const { dayView, entryList, monthlyHighlights, fridayEvidence, notesJournal } =
   await import("../src/web/journal-view.ts");
+const { editNoteText, updateFeedback } = await import("../src/web/journal-actions.ts");
 
 test("period navigation respects calendar months and weeks across daylight saving", () => {
   assert.deepEqual(weekRange("2026-11-01"), ["2026-10-26", "2026-11-01"]);
@@ -113,6 +114,106 @@ test("rendered journal data is escaped on both the daily face and saved notes", 
     assert.doesNotMatch(markup, /<test>/);
   }
   assert.match(notes, /&lt;em&gt;Sample&lt;\/em&gt;/);
+});
+
+test("saved notes open the selected date and note from the daily and monthly views", () => {
+  const first = { theme: "Feedback", time: "10:00", text: "A note" };
+  const second = { ...first, id: "note-b" };
+  const days = {
+    "2026-11-09": { notes: [first, second] },
+    "2026-11-15": { notes: [second] },
+  };
+  const targets = (html: string) =>
+    [
+      ...html.matchAll(/data-action="editNote" data-note-date="([^"]+)" data-note-index="(\d+)"/g),
+    ].map((match) => [match[1], match[2]]);
+  assert.deepEqual(targets(dayView("2026-11-09", days, "balance")), [["2026-11-09", "0"]]);
+  assert.deepEqual(targets(notesJournal(Object.keys(days), days)), [
+    ["2026-11-15", "0"],
+    ["2026-11-09", "0"],
+    ["2026-11-09", "1"],
+  ]);
+});
+
+test("editing feedback changes only the selected text, including for notes saved without an ID", () => {
+  const first = { theme: "Feedback", time: "10:00", text: "Original" };
+  const second = { ...first, id: "note-b" };
+  const day = { intake: 650, closed: true, notes: [first, second] };
+  const corrected = updateFeedback(day, "Corrected", 1);
+  assert.deepEqual(corrected, { ...day, notes: [first, { ...second, text: "Corrected" }] });
+  assert.deepEqual(updateFeedback(corrected, "Legacy correction", 0), {
+    ...day,
+    notes: [
+      { ...first, text: "Legacy correction" },
+      { ...second, text: "Corrected" },
+    ],
+  });
+  assert.equal(second.text, "Original");
+  assert.throws(() => updateFeedback(day, "Missing", 2), RangeError);
+});
+
+test("feedback edits preserve whitespace and newly added notes trim it", () => {
+  const text = "\n    Breakfast 8:00\n    Walk 9:00  \n";
+  const added = updateFeedback({}, text);
+  assert.equal(added.notes?.[0]?.text, text.trim());
+  assert.equal(updateFeedback(added, text, 0).notes?.[0]?.text, text);
+});
+
+test("the note editor restores stored line endings after the textarea normalizes them", () => {
+  for (const ending of ["\n", "\r\n", "\r"]) {
+    const lines = ["", "    Breakfast 8:00", "    Walk 9:00  ", ""];
+    const stored = lines.join(ending);
+    const visible = lines.join("\n");
+    const readText = editNoteText(stored);
+    assert.equal(readText(visible), stored);
+    assert.equal(readText(visible.replace("9:00", "9:30")), stored.replace("9:00", "9:30"));
+    assert.equal(
+      readText("A replacement\nwith two lines"),
+      "A replacement" + ending + "with two lines",
+    );
+  }
+});
+
+test("mixed line endings survive edits, inserted and deleted lines, and undoing changes", () => {
+  const original = "Breakfast\r\nWalk\rLunch\nDinner";
+  const readText = editNoteText(original);
+  assert.equal(readText("Breakfast\nWalk\nLunch\nDinner"), original);
+  assert.equal(
+    readText("Breakfast\nWalk\nSnack\nLunch\nDinner"),
+    "Breakfast\r\nWalk\rSnack\rLunch\nDinner",
+  );
+  assert.equal(
+    readText("Breakfast\nWalk\nSnack\nLunch\nSupper"),
+    "Breakfast\r\nWalk\rSnack\rLunch\nSupper",
+  );
+  assert.equal(readText("Breakfast\nWalk\nLunch\nSupper"), "Breakfast\r\nWalk\rLunch\nSupper");
+  assert.equal(readText("Breakfast\nWalk\n\nSupper"), "Breakfast\r\nWalk\r\n\nSupper");
+  assert.equal(readText("Rewritten"), "Rewritten");
+  assert.equal(readText("Breakfast\nWalk\nLunch\nDinner"), original);
+});
+
+test("joining lines preserves the delimiter that follows the joined text", () => {
+  const readText = editNoteText("One\r\nTwo\rThree");
+  assert.equal(readText("OneTwo\nThree"), "OneTwo\rThree");
+  assert.equal(readText("OneTwo\nThree\nFour"), "OneTwo\rThree\rFour");
+});
+
+test("deleting either of two adjacent line breaks retains the other ending", () => {
+  const original = "One\r\n\nTwo";
+  assert.equal(editNoteText(original)("One\nTwo", 3), "One\nTwo");
+  assert.equal(editNoteText(original)("One\nTwo", 4), "One\r\nTwo");
+});
+
+test("the note length limit includes both characters in each restored CRLF", async () => {
+  const { maxNoteLength } = await import("../src/domain/model.ts");
+  const { validDay } = await import("../src/server/journal-schema.ts");
+  const day = { notes: [{ theme: "Feedback", time: "", text: "One\r\nTwo" }] };
+  const readText = editNoteText(day.notes[0]!.text);
+  const within = readText("x".repeat(maxNoteLength - 2) + "\n");
+  const over = readText("x".repeat(maxNoteLength - 1) + "\n");
+  assert.equal(within.length, maxNoteLength);
+  assert.equal(validDay(updateFeedback(day, within, 0)), true);
+  assert.equal(validDay(updateFeedback(day, over, 0)), false);
 });
 
 test("the Friday card and its drilldown count normalized check-ins and exclude unknown ratings", () => {
