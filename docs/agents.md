@@ -12,6 +12,6 @@ Operate the signed-in user's journal from the conversation where they track weig
 
 The website and chat use the same account-scoped store. Opening the public URL grants no journal access. If the journal app is unavailable in the conversation, report that the save is pending and name the connection it needs. A successful login, an assistant reply, or a local test alone does not establish that the hosted write succeeded.
 
-## Project backlog
+## Build another skin
 
-After weightomo's journal round trip is verified in production, evaluate extracting the common contract, test harness and setup into a dedicated ChatGPT skins template repository. Compare both Hayiti and weightomo when choosing what belongs in that template.
+[Agentic Skins](https://github.com/idan-rubin/agentic-skins#build-a-skin) includes starters for ChatGPT and Claude. Use the [journal contract](journal-contract.md) to see how weightomo checks that a correction in the journal is reflected in the next chat read.

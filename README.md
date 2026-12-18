@@ -8,6 +8,8 @@ It is made for people who would rather talk than fill in forms. You tell ChatGPT
 
 A calorie counter gives you forms to fill in. weightomo gives your conversation a journal.
 
+[Open weightomo](https://weight-face-study.cocoacoati256.chatgpt.site) · [Start with one meal](#start-with-one-meal) · [Run it locally](#build-and-test)
+
 _weightomo is weight + tomo (友), Japanese for “friend.”_
 
 <p align="center">
@@ -56,11 +58,15 @@ Watch readings come from Apple Health through [HealthSyncy](https://github.com/i
 
 ## Start with one meal
 
-**With ChatGPT.** With weightomo connected in your conversation, say what you ate:
+[Open weightomo](https://weight-face-study.cocoacoati256.chatgpt.site), choose **Open my journal** and sign in with ChatGPT. Choose **Log food** in the menu to add a meal. A watch is optional.
 
-> Lunch was a turkey sandwich and an apple.
+**With ChatGPT.** Use the same account and connect the weightomo app to your conversation. Try a request like this with your own lunch.
 
-ChatGPT estimates the meal, saves it to today and tells you where the day stands. To see it, choose **Open my journal** on the weightomo homepage and sign in with the same ChatGPT account. After that, keep talking:
+> Log a turkey sandwich and an apple for lunch today.
+
+Once ChatGPT confirms it saved the meal, choose **Refresh journal** in the menu. If you had a pear instead of an apple, open **Log food** and select the existing meal under **Entry**. Correct the description and calorie estimate, then choose **Save changes**. Ask ChatGPT to read today’s lunch from weightomo. It should say pear, even though you typed apple in chat.
+
+Here are a few more things to try.
 
 | Say                           | What happens                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
