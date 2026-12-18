@@ -1,6 +1,8 @@
+import { homePage } from "./home-page.ts";
+import { indexPage } from "./index-page.ts";
 import { build } from "esbuild";
 import { readdir, mkdir, readFile } from "node:fs/promises";
-import { dirname, extname, join, posix } from "node:path";
+import { extname, join, posix } from "node:path";
 import type { SiteAssets } from "../src/server/worker.ts";
 
 const contentTypes = new Map([
@@ -11,7 +13,10 @@ const contentTypes = new Map([
 ]);
 
 export async function collectAssets(outDir: string): Promise<SiteAssets> {
-  const assets: SiteAssets = {};
+  const assets: SiteAssets = {
+    "/home.html": ["text/html; charset=utf-8", homePage()],
+    "/index.html": ["text/html; charset=utf-8", indexPage()],
+  };
   async function collect(relativeDir: string): Promise<void> {
     const entries = await readdir(join(outDir, relativeDir), { withFileTypes: true });
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name, "en"))) {
@@ -26,7 +31,6 @@ export async function collectAssets(outDir: string): Promise<SiteAssets> {
     }
   }
   await collect("");
-  if (!assets["/index.html"]) throw new Error("Build the browser assets before the Sites Worker.");
   return assets;
 }
 
@@ -36,14 +40,8 @@ export async function buildWorker(outDir: string, compiledWorker: string): Promi
   const dir = join(outDir, "server");
   await mkdir(dir, { recursive: true });
   await build({
-    stdin: {
-      contents:
-        'import { createSiteWorker } from "./worker.js";\nexport default createSiteWorker(' +
-        JSON.stringify(assets) +
-        ");",
-      resolveDir: dirname(compiledWorker),
-      sourcefile: "site-entry.js",
-    },
+    entryPoints: [compiledWorker],
+    define: { SITE_ASSETS: JSON.stringify(assets) },
     outfile: join(dir, "index.js"),
     bundle: true,
     format: "esm",
