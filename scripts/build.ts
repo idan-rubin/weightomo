@@ -1,5 +1,7 @@
+import { homePage } from "./home-page.ts";
+import { indexPage } from "./index-page.ts";
 import { execFileSync } from "node:child_process";
-import { cp, mkdtemp, rename, rm } from "node:fs/promises";
+import { cp, writeFile, mkdtemp, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildWorker } from "./build-worker.ts";
@@ -15,13 +17,15 @@ try {
   );
   execFileSync(process.execPath, [compiler, "--outDir", build], { cwd: project, stdio: "inherit" });
   await cp(join(project, "public"), build, { recursive: true });
+  await writeFile(join(build, "home.html"), homePage());
+  await writeFile(join(build, "index.html"), indexPage());
   const serverBuild = join(build, ".worker");
   execFileSync(
     process.execPath,
     [compiler, "-p", "tsconfig.worker.json", "--outDir", serverBuild],
     { cwd: project, stdio: "inherit" },
   );
-  await buildWorker(build, join(serverBuild, "src", "server", "worker.js"));
+  await buildWorker(build, join(serverBuild, "src", "server", "site.js"));
   await rm(serverBuild, { recursive: true, force: true });
   await rm(output, { recursive: true, force: true });
   await rename(build, output);

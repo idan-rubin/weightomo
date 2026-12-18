@@ -7,3 +7,5 @@ Keep the public homepage, visitor identity, private storage, revision checks and
 Run `npm ci` and `npm run check`. Exercise both guest and signed-in behavior. Verify the actual hosted round trip separately when publishing. Only synthetic accounts and fixtures belong in the public repository.
 
 When changing the shared behavior, check both directions. Name the affected Hayiti and weightomo behavior in the PR, say whether the other app already handles it, and link a follow-up when adoption is needed. For a domain-only change, state which data or interaction makes it specific to that app. Review each app's implementation before copying a change.
+
+Use strict TypeScript for pages, browser behavior, the Worker, tests, and build tools. Keep styling in plain CSS. Edit the typed page functions in `scripts/`. The build emits browser HTML and JavaScript under `dist/`. Keep generated files untracked and run `npm run check:source` before committing.
